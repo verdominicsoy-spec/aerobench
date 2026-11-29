@@ -31,11 +31,11 @@ struct AccuracyHelpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("How far to trust each solver")
-                    .font(.system(size: 15, weight: .semibold).bold())
+                    .font(.system(size: 15, weight: .semibold))
                 Text("AeroBench is a quick sanity check before you spend hours in STAR-CCM+. Use the fast solvers to narrow things down and RANS to check the few designs worth a proper run.")
                     .foregroundStyle(.white.opacity(0.6))
                 ForEach(solvers) { s in
-                    GroupBox {
+                    SnellSection(s.name) {
                         Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 6) {
                             row("Speed", s.speed)
                             row("Good for", s.goodFor)
@@ -43,10 +43,9 @@ struct AccuracyHelpView: View {
                             row("Misses", s.misses)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    } label: {
-                        Text(s.name).font(.system(size: 15, weight: .semibold))
                     }
                 }
+                PublishedSection()
                 UIUCSection()
                 Text("RANS runs as on the car when 3D is on; everything else is 2D. A 3D wing makes less lift than its section, so a 2D number will be above STAR-CCM+ on the full car.")
                     .font(.system(size: 14))

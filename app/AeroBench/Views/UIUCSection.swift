@@ -28,7 +28,7 @@ struct UIUCSection: View {
             Text("Run with \(describe(run.settings)); Wing Lab now uses \(describe(r.current)). Recompute to compare like with like.")
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
         }
-        GroupBox {
+        VStack(alignment: .leading, spacing: 8) {
             Grid(alignment: .leading, horizontalSpacing: Snell.Space.s4, verticalSpacing: Snell.Space.s1) {
                 GridRow {
                     Text("")
@@ -42,6 +42,7 @@ struct UIUCSection: View {
             Text("RANS converged at \(percent(run.summary.converged)) of its angles. Run \(run.date.prefix(10)), \(describe(run.settings)), \(Int(run.seconds / 60)) min on \(run.cores) cores.")
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, alignment: .leading)
         }
+        .snellPane()
         if let why = r.tunnelError {
             Text("Tunnel points not shown: \(why).").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6))
         }
