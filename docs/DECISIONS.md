@@ -1145,6 +1145,14 @@ wing at 0 to -9 degrees, over a ground at 300, 150 and 60 mm, and the timed
 design run's check): lift within 2.8% wherever RANS converged, drag within
 9.1%, and both runs RANS never settled called separating.
 
+Applied later, for a single section only (74aebe4, estimate version 3): the
+0.94 fades out by Re 2 million, and a multi-element estimate keeps
+NeuralFoil's own lift, held to RANS. Measured again on 29 November 2026
+(estimate version 7): NACA 0012 lift 4.5% and drag 2.6%; over the 171 UIUC
+runs lift's median error is 4.8% (55% within 5%, 85% within 10%, signed
+median +0.5%) and drag's 8.1% (84% within 15%); S1223 still reads 8 to 13%
+high.
+
 **SA or SST.** The estimate's corrections were fitted to SU2 with
 Spalart-Allmaras; STAR-CCM+ set-ups for FS wings more often run k-omega
 SST. On the starting wing (quick mesh, 0 degrees) SST gives Cl -2.106 and Cd

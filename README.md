@@ -236,14 +236,16 @@ sections, fetched from the source the first time and not committed). Today:
 
 | | Lift, mean error (attached) | Drag, mean error |
 | --- | --- | --- |
-| NACA 0012, Re 6 million | 4.6% | 2.5% |
-| E387, Re 200,000–300,000 | 4.4–4.9% | 28–37% (its laminar bubble) |
-| FX 63-137, Re 200,000–300,000 | 7–9% | 12–16% |
-| S1223, Re 200,000–300,000 | 16–21% | 5–24% |
-| All 171 UIUC runs (median) | 7.9%, 17% of runs within 5% | 8.1%, 84% within 15% |
+| NACA 0012, Re 6 million | 4.5% | 2.6% |
+| E387, Re 200,000–300,000 | 3.8–4.1% | 28–37% (its laminar bubble) |
+| FX 63-137, Re 200,000–300,000 | 3.9–4.5% | 11–15% |
+| S1223, Re 200,000–300,000 | 11–15% | 5–24% |
+| All 171 UIUC runs (median) | 4.8%, 55% of runs within 5% | 8.1%, 84% within 15% |
 
-Lift reads high almost everywhere, by about 5% on gently cambered sections
-and 15 to 20% on the most cambered (S1223, E423). No public multi-element
+(Measured 29 November 2026, estimate version 7.) Below Re 2 million a single
+section's lift is NeuralFoil's times 0.94, fitted on these runs, which takes
+out its bias (median signed error +0.5%). The most cambered sections still
+read high: S1223 by 8 to 13%, its lift slope off as well as its level. No public multi-element
 or ground-effect tables were reachable, so those rest on the RANS
 comparisons above.
 

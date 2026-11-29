@@ -15,7 +15,7 @@ struct AccuracyHelpView: View {
     private let solvers = [
         Solver(name: "Quick viscous (NeuralFoil)", speed: "seconds",
                goodFor: "Choosing a section: its polar, drag and where the flow turns turbulent.",
-               trust: "Close to XFOIL-class results for one section on its own at sensible Reynolds numbers. Rows it is unsure of are marked.",
+               trust: "One section against the UIUC tunnel (171 runs on 52 sections, Re 150,000 to 520,000): lift a median 4.8% off, over half within 5%; drag a median 8% off, 84% within 15%. NACA 0012 at Re 6 million: lift 4.5%, drag 2.6%. The most cambered sections (S1223) read 8–13% high. Rows it is unsure of are marked.",
                misses: "The other elements. Each section is run alone."),
         Solver(name: "Live estimate", speed: "the panel method under 50 ms while dragging, NeuralFoil's lift and drag about 30 ms later; the optimiser runs a few hundred in a minute",
                goodFor: "Every element together: how the load splits, Cl and Cd against wing angle, element angles in the optimiser, and spotting a flap about to separate.",
