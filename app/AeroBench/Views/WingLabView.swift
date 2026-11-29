@@ -1274,7 +1274,7 @@ struct WingInspector: View {
     private var csvFootnote: String {
         switch AirfoilCSV.Format(rawValue: csvFormatName) ?? .catia {
         case .fusion: return "One file per element in cm, for Utilities ▸ Scripts ▸ ImportSplineCSV. Each spline closes at the trailing edge and keeps only the points it needs, within 0.05 mm."
-        case .catia: return "One spline per element in mm, through only the points it needs, within 0.05 mm, in car axes: on the XZ plane, flow along −X, Z up. In 3DEXPERIENCE run ImportAeroBenchWing_3DX (or AeroBenchWingParametric_3DX for a wing driven by parameters) from Alt+F8 and pick this file: it builds each element's spline, closes the trailing edge with a line and marks the tangent corner, the point where the tangents at the wing's front and bottom meet. The same file also pastes into CATIA V5's GSD_PointSplineLoftFromExcel.xls at A1 (option 2)."
+        case .catia: return "One spline per element in mm, through only the points it needs, within 0.05 mm, in car axes: on the XZ plane, flow along −X, Z up. In 3DEXPERIENCE, with the 3D Shape open or selected in the tree, run the AeroBench wing sketch macro (Formula Student/Aero/Macros/CATIA) from Alt+F8 and pick this file: it makes an editable sketch of every element. The same file also pastes into CATIA V5's GSD_PointSplineLoftFromExcel.xls at A1 (option 2)."
         case .nx: return "A journal for Tools ▸ Journal ▸ Play: one spline per element through only the points it needs (within 0.05 mm), shown. Every section point is kept on layer 200, hidden."
         }
     }

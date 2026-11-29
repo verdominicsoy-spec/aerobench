@@ -312,11 +312,12 @@ with this wing in place of the one it replaces.
 
 **Export**: each element as a .dat (mm, wing frame), or the wing's points for
 a CAD tool: CATIA (the default), Fusion 360 or Designcenter NX. The CATIA file
-is in car axes (flow along −X, Z up) and goes into 3DEXPERIENCE with the macros
-in `app/scripts`: `ImportAeroBenchWing_3DX` builds the splines,
-`AeroBenchWingParametric_3DX` builds them driven by parameters (element chord
-scale, angle and slide, wing angle, position and span). Add `app/scripts` once
-with Alt+F8 > Macro libraries.
+is in car axes (flow along −X, Z up) and goes into 3DEXPERIENCE with the
+macro `AeroBenchWingSketch_3DX.catvbs` in iCloud Drive's
+`Formula Student/Aero/Macros/CATIA`: one editable sketch with each element's
+spline, rotation point, chord and extreme points constrained to it. CATIA runs
+it through a small launcher macro created in its macro library, which reads the
+file from that folder each time.
 *Report as PDF* makes one A4 page for a design review: the wing, its
 conditions, every solver's latest answer (with ClA and CdA on the car), Cp,
 the estimate polar and the RANS flow field.
