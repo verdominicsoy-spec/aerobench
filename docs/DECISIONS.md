@@ -1540,6 +1540,20 @@ Clark-Y (B) back in: all ten sections meshed and RANS converged at 85% of
 its angles (69% before). Estimate lift 8.4%, drag 8.8%; RANS lift 6.4%,
 drag 45% high (33 to 76% by section). 2.6 hours on 12 cores.
 
+Third run, 29 November 2026, on the defaults since 10 November (SST-LM,
+fine mesh, the app's freestream turbulence of 1%), engine at 6c8b83f:
+estimate lift 4.9%, drag 8.8%; RANS lift 4.7% (median 3.4%), drag 19%
+high (7.5 to 71% by section), converged at 87% of its angles. 3.8 hours on
+12 cores. Transition took RANS drag from 45% to 19%. The 1% turbulence is
+ten times the tunnel's (under 0.1%), which is what the transition study in
+docs/validation/uiuc-transition ran: there it read lift 4.0%, drag 18.5%,
++5 to +34% by section. The one section that moved is E423: at 1% its flow
+goes turbulent sooner, its lift reads 7% low from 2° up and it stalls by
+12° where the tunnel's Cl is still climbing at 13° (2.02), and its drag
+reads 71% high (34% at 0.1%), twice the tunnel's by 10°. The band the app shows on RANS
+drag is still the 0.1% one, the fair comparison with the tunnel; the
+accuracy window now names the turbulence intensity a run used.
+
 **Converged on average.** A RANS run that hits the iteration cap without
 passing the strict check (residual down 4 orders, Cl and Cd still within
 0.05% over 200 iterations) now counts as converged on average when the mean

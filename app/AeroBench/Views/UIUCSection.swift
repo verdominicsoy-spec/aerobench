@@ -102,7 +102,9 @@ struct UIUCSection: View {
 
     private func describe(_ s: UIUCResults.Settings) -> String {
         let model = WingLabModel.TurbulenceModel(rawValue: s.model)?.title ?? s.model
-        return "\(model), \(s.mesh) mesh" + (s.commit.map { " (\($0))" } ?? "")
+        // the tunnel ran below 0.1%; a higher freestream turbulence moves transition, so name it
+        return "\(model), \(s.mesh) mesh, Tu \((s.turbulenceIntensity * 100).formatted(.number.precision(.fractionLength(0...2))))%"
+            + (s.commit.map { " (\($0))" } ?? "")
     }
 
     private func caseLine(_ c: UIUCResults.Case) -> String {
