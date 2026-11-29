@@ -23,24 +23,24 @@ struct ModelHelpView: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: S37.Space.s4) {
-            Text("Choosing a RANS model").font(.headline)
+        VStack(alignment: .leading, spacing: Snell.Space.s4) {
+            Text("Choosing a RANS model").font(.system(size: 15, weight: .semibold))
             Text("SST is the default because it gives a trustworthy answer every time. SST with transition is closer when it works, but often doesn't.")
-                .foregroundStyle(S37.C.inkSecondary)
+                .foregroundStyle(Snell.C.inkSecondary)
             ForEach(models) { m in
-                VStack(alignment: .leading, spacing: S37.Space.s1) {
-                    Text("\(m.model.title) · \(m.model.accuracy)").font(.body.weight(.semibold))
+                VStack(alignment: .leading, spacing: Snell.Space.s1) {
+                    Text("\(m.model.title) · \(m.model.accuracy)").font(.system(size: 14).weight(.semibold))
                     Text(m.use)
-                    Text(m.numbers).font(.caption).foregroundStyle(S37.C.inkSecondary)
+                    Text(m.numbers).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
             Divider()
             Text("Why transition isn't the default: a Design run checks 3 to 5 finalists with RANS, and a run that won't settle is thrown out, so you would lose designs to the solver rather than the aerodynamics. On a car the air is turbulent and the flow trips early, so the laminar runs it predicts may not happen on track.")
-                .font(.caption).foregroundStyle(S37.C.inkSecondary)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(S37.Space.s3)
+        .padding(Snell.Space.s3)
         .frame(width: 420, alignment: .leading)
     }
 }

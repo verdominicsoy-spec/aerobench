@@ -12,7 +12,7 @@ struct FlowSetupPanel: View {
         @Bindable var flow = app.flow
         let cal = flow.calibration
         ScrollView {
-            VStack(alignment: .leading, spacing: S37.Space.s4) {
+            VStack(alignment: .leading, spacing: Snell.Space.s4) {
                 videoSection(flow)
                 if flow.sourceURL != nil {
                     legendSection(flow, cal)
@@ -21,34 +21,33 @@ struct FlowSetupPanel: View {
                     planesSection(flow, cal)
                     buildSection(flow, cal)
                     DisclosureGroup(isExpanded: $flow.showAllSettings) {
-                        FlowAdvancedSettings().padding(.top, S37.Space.s3)
+                        FlowAdvancedSettings().padding(.top, Snell.Space.s3)
                     } label: {
-                        Text("All settings").font(.system(size: 14, weight: .semibold)).foregroundStyle(S37.C.inkSecondary)
+                        Text("All settings").font(.system(size: 14, weight: .semibold)).foregroundStyle(Snell.C.inkSecondary)
                     }
                 }
             }
-            .padding(S37.Space.s3)
+            .padding(Snell.Space.s3)
         }
     }
 
     // MARK: 1 Video
 
     @ViewBuilder private func videoSection(_ flow: FlowFieldModel) -> some View {
-        S37Section("1 Video") {
-            HStack(spacing: S37.Space.s3) {
+        SnellSection("1 Video") {
+            HStack(spacing: Snell.Space.s3) {
                 Button("Open another…") { app.openFlowSourcePanel() }
-                    .buttonStyle(S37ButtonStyle())
+                    .buttonStyle(SnellButtonStyle())
                 Menu("Try a demo") {
                     Button("Front View") { app.runFlowDemo(view: "front") }
                     Button("Rear View") { app.runFlowDemo(view: "rear") }
                     Button("Side View") { app.runFlowDemo(view: "side") }
                 }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
+                .snellMenuStyle()
             }
-            .padding(.vertical, S37.Space.s1)
+            .padding(.vertical, Snell.Space.s1)
             if let error = flow.loadError {
-                Label(error, systemImage: "xmark.octagon").foregroundStyle(S37.C.critical)
+                Label(error, systemImage: "xmark.octagon").foregroundStyle(Snell.C.critical)
             }
             if flow.frameCount > 0 {
                 LabeledContent("Frames", value: "\(flow.frameCount), \(Int(flow.frameSize.width)) × \(Int(flow.frameSize.height))")
@@ -60,11 +59,11 @@ struct FlowSetupPanel: View {
                 }
             }
             ForEach(flow.detectNotes, id: \.self) { note in
-                Text(note).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                Text(note).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
             }
             if flow.sourceURL != nil, flow.detectJob.map({ $0.status.isFinished }) ?? true {
                 Button("Look again") { app.autoDetectFlow() }
-                    .buttonStyle(S37ButtonStyle(kind: .plain))
+                    .buttonStyle(SnellButtonStyle(kind: .plain))
                     .help("Overwrites the crop, exclusions, colours and axes")
             }
         }
@@ -74,7 +73,7 @@ struct FlowSetupPanel: View {
 
     @ViewBuilder private func legendSection(_ flow: FlowFieldModel, _ cal: FlowCalibration) -> some View {
         let rangeOK = cal.valueRange.count == 2 && cal.valueRange[1] > cal.valueRange[0]
-        S37Section("2 Legend", footer: "The numbers at the ends of the colour bar: usually −1 and 1 for Cp0.") {
+        SnellSection("2 Legend", footer: "The numbers at the ends of the colour bar: usually −1 and 1 for Cp0.") {
             if let image = flow.frameImage, let box = legendBox(cal), let legend = crop(image, box) {
                 Image(decorative: legend, scale: 1)
                     .resizable()
@@ -82,9 +81,9 @@ struct FlowSetupPanel: View {
                     .aspectRatio(contentMode: .fit)
                     .frame(maxHeight: 70)
             }
-            S37FieldRow(label: "Low (left or bottom) end", value: Binding(
+            SnellFieldRow(label: "Low (left or bottom) end", value: Binding(
                 get: { cal.valueRange.first ?? -1 }, set: { flow.calibration.valueRange[0] = $0 }), width: 90)
-            S37FieldRow(label: "High end", value: Binding(
+            SnellFieldRow(label: "High end", value: Binding(
                 get: { cal.valueRange.last ?? 1 }, set: { flow.calibration.valueRange[1] = $0 }),
                 error: rangeOK ? nil : "Use a number above the low end", width: 90)
         }
@@ -93,36 +92,38 @@ struct FlowSetupPanel: View {
     // MARK: 3 Axes
 
     @ViewBuilder private func axesSection(_ flow: FlowFieldModel, _ cal: FlowCalibration) -> some View {
-        S37Section("3 Axes", footer: "Match the two pictures. X is red, Y green, Z blue; an end-on axis is a dot (towards you) or a cross (away).") {
+        SnellSection("3 Axes", footer: "Match the two pictures. X is red, Y green, Z blue; an end-on axis is a dot (towards you) or a cross (away).") {
             HStack(alignment: .top, spacing: 16) {
                 VStack(spacing: 4) {
                     if let image = flow.frameImage, let box = flow.detection?.triadBox, let triad = crop(image, box, pad: 12) {
                         Image(decorative: triad, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
                             .frame(width: 100, height: 100)
                     } else {
-                        RoundedRectangle(cornerRadius: S37.Radius.sm, style: .continuous).fill(.quaternary).frame(width: 100, height: 100)
-                            .overlay { Text("Triad not found").font(.system(size: 11)).foregroundStyle(S37.C.inkSecondary) }
+                        RoundedRectangle(cornerRadius: Snell.Radius.sm, style: .continuous).fill(.quaternary).frame(width: 100, height: 100)
+                            .overlay { Text("Triad not found").font(.system(size: 11)).foregroundStyle(Snell.C.inkSecondary) }
                     }
                     Text("In the video").font(.system(size: 12, weight: .medium))
                 }
                 VStack(spacing: 4) {
                     TriadDrawing(axes: cal.axes, towardViewer: cal.sweepTowardViewer)
                         .frame(width: 100, height: 100)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: S37.Radius.sm, style: .continuous))
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: Snell.Radius.sm, style: .continuous))
                     Text("As set here").font(.system(size: 12, weight: .medium))
                 }
             }
-            .padding(.vertical, S37.Space.s3)
-            Picker("Arrow pointing right", selection: Binding(get: { cal.axes.right }, set: { flow.setAxes(right: $0) })) {
-                ForEach(FlowCalibration.Axes.choices, id: \.self) { Text(axisLabel($0, horizontal: true)).tag($0) }
+            .padding(.vertical, Snell.Space.s3)
+            SnellRow("Arrow pointing right") {
+                SnellMenu(label: "Arrow pointing right", selection: Binding(get: { cal.axes.right }, set: { flow.setAxes(right: $0) }),
+                          options: FlowCalibration.Axes.choices.map { ($0, axisLabel($0, horizontal: true)) })
             }
-            Picker("Arrow pointing up", selection: Binding(get: { cal.axes.up }, set: { flow.setAxes(up: $0) })) {
-                ForEach(FlowCalibration.Axes.choices, id: \.self) { Text(axisLabel($0, horizontal: false)).tag($0) }
+            SnellRow("Arrow pointing up") {
+                SnellMenu(label: "Arrow pointing up", selection: Binding(get: { cal.axes.up }, set: { flow.setAxes(up: $0) }),
+                          options: FlowCalibration.Axes.choices.map { ($0, axisLabel($0, horizontal: false)) })
             }
             if cal.axes.isValid {
                 LabeledContent("Planes step along", value: cal.axes.sweepLetter)
             } else {
-                Text("Pick a different axis for up than for right").font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.critical)
+                Text("Pick a different axis for up than for right").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.critical)
             }
         }
     }
@@ -138,20 +139,20 @@ struct FlowSetupPanel: View {
 
     @ViewBuilder private func sizeSection(_ flow: FlowFieldModel, _ cal: FlowCalibration) -> some View {
         let right = cal.axes.rightLetter
-        S37Section("4 Size", footer: right == "y"
+        SnellSection("4 Size", footer: right == "y"
                    ? "Measure something whose width you know (the track, tyre centres, a wing's span) on a frame where the plane cuts it (cut geometry shows white). Bigger is better. Centred on the car, its middle is at y = 0."
                    : "Measure something whose length you know (the wheelbase, say), then type where its middle is along \(right).") {
-            HStack(spacing: S37.Space.s3) {
+            HStack(spacing: Snell.Space.s3) {
                 Button(cal.measure?.pixelLength ?? 0 >= 2 ? "Measure again" : "Measure") { flow.tool = .measure }
-                    .buttonStyle(S37ButtonStyle())
+                    .buttonStyle(SnellButtonStyle())
                 if let m = cal.measure, m.pixelLength >= 2 {
-                    Text("\(Int(m.pixelLength)) px on frame \(m.frame)").font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkSecondary)
+                    Text("\(Int(m.pixelLength)) px on frame \(m.frame)").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                     if m.frame != flow.frameIndex {
-                        Button("Show") { Task { await flow.showFrame(m.frame) } }.buttonStyle(S37ButtonStyle(kind: .plain))
+                        Button("Show") { Task { await flow.showFrame(m.frame) } }.buttonStyle(SnellButtonStyle(kind: .plain))
                     }
                 }
             }
-            .padding(.vertical, S37.Space.s1)
+            .padding(.vertical, Snell.Space.s1)
             NumberField(label: "Its real width", unit: "mm", value: Binding(
                 get: { (cal.measure?.width ?? 0) * 1000 }, set: { flow.setMeasure(width: $0 / 1000) }))
             NumberField(label: "Its middle is at \(right)", unit: "mm", value: Binding(
@@ -159,12 +160,12 @@ struct FlowSetupPanel: View {
             if let m = cal.measure, m.pixelLength >= 2, m.pixelLength < 250 {
                 Label("Only \(Int(m.pixelLength)) px long, so a few pixels out is a few percent. Measure something bigger.",
                       systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(S37.C.clayInk).font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Snell.C.clayInk).font(.system(size: 12, weight: .medium))
             }
             if !cal.ground.track && cal.spatial.frames.count < 2 {
                 Label("No ground line found, so the size can drift between planes. All settings can calibrate a second frame.",
                       systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(S37.C.clayInk).font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Snell.C.clayInk).font(.system(size: 12, weight: .medium))
             }
         }
     }
@@ -174,7 +175,7 @@ struct FlowSetupPanel: View {
     @ViewBuilder private func planesSection(_ flow: FlowFieldModel, _ cal: FlowCalibration) -> some View {
         let sweep = cal.axes.sweepLetter
         let last = cal.planes.lastFrame ?? max(flow.frameCount - 1, 0)
-        S37Section("5 Plane positions", footer: "From STAR's plane sweep. Not sure which way round? Build anyway: the result says if they look reversed.") {
+        SnellSection("5 Plane positions", footer: "From STAR's plane sweep. Not sure which way round? Build anyway: the result says if they look reversed.") {
             if cal.planes.mode == "linear" {
                 NumberField(label: "First plane (frame \(cal.planes.firstFrame)) at \(sweep)", unit: "mm",
                             value: mm({ cal.planes.start }, { flow.calibration.planes.start = $0 }))
@@ -191,30 +192,30 @@ struct FlowSetupPanel: View {
     @ViewBuilder private func buildSection(_ flow: FlowFieldModel, _ cal: FlowCalibration) -> some View {
         let steps = cal.quickSteps
         let ready = cal.problems.isEmpty
-        S37Section("6 Build") {
+        SnellSection("6 Build") {
             ForEach(steps) { step in
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: step.done ? "checkmark.circle" : "circle")
-                        .foregroundStyle(step.done ? S37.C.sageInk : S37.C.inkTertiary)
+                        .foregroundStyle(step.done ? Snell.C.sageInk : Snell.C.inkTertiary)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(step.title)
-                        if !step.done { Text(step.hint).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary) }
+                        if !step.done { Text(step.hint).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary) }
                     }
                 }
             }
             if !ready, steps.allSatisfy(\.done) {
-                ForEach(cal.problems, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").foregroundStyle(S37.C.clayInk).font(.system(size: 12, weight: .medium)) }
+                ForEach(cal.problems, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").foregroundStyle(Snell.C.clayInk).font(.system(size: 12, weight: .medium)) }
             }
-            HStack(spacing: S37.Space.s3) {
+            HStack(spacing: Snell.Space.s3) {
                 Button("Check this frame") { app.checkFlowFrame() }
-                    .buttonStyle(S37ButtonStyle())
+                    .buttonStyle(SnellButtonStyle())
                     .disabled(!ready || isRunning(flow.previewJob))
                     .help("Runs one plane and shows it under the frame")
                 Button("Build 3D") { app.reconstructFlow() }
-                    .buttonStyle(S37ButtonStyle(kind: .prominent))
+                    .buttonStyle(SnellButtonStyle(kind: .prominent))
                     .disabled(!ready || isRunning(flow.reconstructJob))
             }
-            .padding(.vertical, S37.Space.s1)
+            .padding(.vertical, Snell.Space.s1)
             if let job = flow.reconstructJob {
                 JobInlineStatus(job: job)
                 if job.status == .failed { FailureAdvice(message: job.message ?? "", detail: job.detail ?? "") }
@@ -272,7 +273,7 @@ struct TriadDrawing: View {
                 p.addLine(to: CGPoint(x: tip.x + back.x - side.x, y: tip.y + back.y - side.y))
                 let letter = String(axis.suffix(1))
                 ctx.stroke(p, with: .color(colour(letter)), lineWidth: 3)
-                ctx.draw(Text(letter.uppercased()).font(.caption.bold()).foregroundStyle(Color.black),
+                ctx.draw(Text(letter.uppercased()).font(.system(size: 12, weight: .medium).bold()).foregroundStyle(Color.black),
                          at: CGPoint(x: tip.x + sign * dx * 10, y: tip.y + sign * dy * 10))
             }
             guard axes.isValid else { return }
@@ -289,7 +290,7 @@ struct TriadDrawing: View {
                 cross.addLine(to: CGPoint(x: dot.minX + 3, y: dot.maxY - 3))
                 ctx.stroke(cross, with: .color(.white), lineWidth: 1.5)
             }
-            ctx.draw(Text(third.uppercased()).font(.caption.bold()).foregroundStyle(Color.black),
+            ctx.draw(Text(third.uppercased()).font(.system(size: 12, weight: .medium).bold()).foregroundStyle(Color.black),
                      at: CGPoint(x: o.x - 14, y: o.y + 14))
         }
     }
@@ -302,7 +303,7 @@ struct FailureAdvice: View {
 
     var body: some View {
         if let advice {
-            Label(advice, systemImage: "lightbulb").font(.caption).foregroundStyle(.secondary)
+            Label(advice, systemImage: "lightbulb").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

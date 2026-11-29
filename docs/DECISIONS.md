@@ -1460,7 +1460,9 @@ tab, the inspector a Car section, and the library sidebar the cards. On the
 car the wing's height and Wing Lab's ride height are one number, so a drag
 turns the ground on and goes through Wing Lab's undo. With a base car,
 Wing Lab's rules box is the car's box for the wing's end (exact at a wing
-angle of 0), and the Study's fastest-lap goal races the base car with the
+angle of 0) unless *Use the car's box* is off: a typed box stays put, the
+canvas no longer moves the wing on the car, and Design treats it as a box
+without a car. And the Study's fastest-lap goal races the base car with the
 other wing, at the combination's balance when the study starts. A first
 combination is made the first time a wing goes on the car. Spec and plan:
 docs/superpowers/specs/2026-11-04-wing-lab-car-merge-design.md,
@@ -1621,3 +1623,19 @@ mains RANS separated (design-12, study-2) sit 5 to 7 degrees past their
 stall in place, the ones it held 4 to 14. A study's RANS checks are what
 catch these: a check scores only when RANS converged, attached, so an
 unconverged or separated finalist shows as failed, never as the answer.
+
+## 2026-11-29: AeroBench rebuilt after Snell
+
+AeroBench is built the way Snell (the cursor companion, ~/Developer/pardner)
+is: nothing of sage37, glassout or the per-tool curves is kept. The window is
+one sheet of frosted glass (Liquid Glass tinted black 0.22, a behind-window
+HUD blur before macOS 26, plus black 0.18 for reading) with a clear title
+bar. The tools switch on Snell's lit-pill tabs in the traffic lights' row
+(no title over them: the tab names the screen, and no bottom dock), with the
+tool's own actions as round glass buttons on the left of that row and the
+project and Settings on the right; there is no system toolbar. Content is glass cards on that sheet (white 0.05, radius 16, rim 0.7),
+sections and rows in Snell's GlintSection and GlintRow layout, and every
+control is a Glint one: glass, white and quiet buttons, round icon buttons,
+capsule fields, whole-row switches, glass pop-up menus. The job log sits on
+Snell's dark core. Type is SF Pro; Fraunces is gone. Data colours are bone
+and the halo's bands. All of it lives in app/AeroBench/Snell.swift.

@@ -9,14 +9,14 @@ struct UIUCSection: View {
     @Environment(AppState.self) private var app
 
     var body: some View {
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
-            Text("Against the UIUC wind tunnel").font(.headline)
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
+            Text("Against the UIUC wind tunnel").font(.system(size: 15, weight: .semibold))
             Text("Ten sections from the University of Illinois low-speed tests (Selig et al., volumes 1 to 3), each on the tunnel model's measured shape at Re about 300,000, so the geometry is the same and only the physics differs. Errors are over the attached range; RANS angles that did not converge are hollow and left out.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
             if let r = app.uiuc {
                 if let run = r.runs.first { results(r, run) } else { Text("Not run yet.") }
             } else if let note = app.uiucNote {
-                Text(note).font(.caption).foregroundStyle(.secondary)
+                Text(note).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6))
             }
             recompute
         }
@@ -26,24 +26,24 @@ struct UIUCSection: View {
     @ViewBuilder private func results(_ r: UIUCResults, _ run: UIUCResults.Run) -> some View {
         if r.isStale(run) {
             Text("Run with \(describe(run.settings)); Wing Lab now uses \(describe(r.current)). Recompute to compare like with like.")
-                .font(.caption).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
         }
         GroupBox {
-            Grid(alignment: .leading, horizontalSpacing: S37.Space.s4, verticalSpacing: S37.Space.s1) {
+            Grid(alignment: .leading, horizontalSpacing: Snell.Space.s4, verticalSpacing: Snell.Space.s1) {
                 GridRow {
                     Text("")
-                    Text("Lift error").foregroundStyle(.secondary)
-                    Text("Drag error").foregroundStyle(.secondary)
+                    Text("Lift error").foregroundStyle(.white.opacity(0.6))
+                    Text("Drag error").foregroundStyle(.white.opacity(0.6))
                 }
                 GridRow { Text("Estimate"); pct(run.summary.estimate.lift); pct(run.summary.estimate.drag) }
                 GridRow { Text("RANS"); pct(run.summary.rans.lift); pct(run.summary.rans.drag) }
             }
-            .font(.body.monospacedDigit())
+            .font(.system(size: 14).monospacedDigit())
             Text("RANS converged at \(percent(run.summary.converged)) of its angles. Run \(run.date.prefix(10)), \(describe(run.settings)), \(Int(run.seconds / 60)) min on \(run.cores) cores.")
-                .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, alignment: .leading)
         }
         if let why = r.tunnelError {
-            Text("Tunnel points not shown: \(why).").font(.caption).foregroundStyle(.secondary)
+            Text("Tunnel points not shown: \(why).").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6))
         }
         ForEach(run.cases) { c in
             DisclosureGroup {
@@ -52,7 +52,7 @@ struct UIUCSection: View {
                 HStack {
                     Text(c.name)
                     Spacer()
-                    Text(caseLine(c)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(caseLine(c)).font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
                 }
             }
         }
@@ -60,12 +60,12 @@ struct UIUCSection: View {
     }
 
     private func history(_ runs: [UIUCResults.Run]) -> some View {
-        VStack(alignment: .leading, spacing: S37.Space.s1) {
-            Text("History").font(.body.weight(.semibold))
-            Grid(alignment: .leading, horizontalSpacing: S37.Space.s3, verticalSpacing: S37.Space.s1) {
+        VStack(alignment: .leading, spacing: Snell.Space.s1) {
+            Text("History").font(.system(size: 14).weight(.semibold))
+            Grid(alignment: .leading, horizontalSpacing: Snell.Space.s3, verticalSpacing: Snell.Space.s1) {
                 GridRow {
                     ForEach(["Date", "Settings", "Est. lift", "Est. drag", "RANS lift", "RANS drag", "Converged"], id: \.self) {
-                        Text($0).foregroundStyle(.secondary)
+                        Text($0).foregroundStyle(.white.opacity(0.6))
                     }
                 }
                 ForEach(runs) { run in
@@ -78,22 +78,22 @@ struct UIUCSection: View {
                     }
                 }
             }
-            .font(.caption.monospacedDigit())
+            .font(.system(size: 12, weight: .medium).monospacedDigit())
         }
     }
 
     @ViewBuilder private var recompute: some View {
         let haveSU2 = app.settings.su2Executable != nil
         let running = app.uiucJob.map { !$0.status.isFinished } ?? false
-        HStack(spacing: S37.Space.s3) {
+        HStack(spacing: Snell.Space.s3) {
             Button("Recompute") { app.recomputeUIUC() }
-                .buttonStyle(S37ButtonStyle(kind: .prominent))
+                .buttonStyle(SnellButtonStyle(kind: .prominent))
                 .disabled(!haveSU2 || running)
             if haveSU2 {
                 Text("Two to four hours on 12 cores. Wing Lab's own RANS runs share the cores meanwhile.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Needs SU2: install it under Solvers, RANS CFD.").font(.caption).foregroundStyle(S37.C.clayInk)
+                Text("Needs SU2: install it under Solvers, RANS CFD.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
             }
         }
         if let job = app.uiucJob, !job.status.isFinished || job.status == .failed { JobInlineStatus(job: job) }
@@ -125,7 +125,7 @@ struct UIUCCharts: View {
     let rans: [UIUCResults.Point]
 
     var body: some View {
-        HStack(spacing: S37.Space.s3) {
+        HStack(spacing: Snell.Space.s3) {
             chart("α (°)", "Cl", \.alpha, \.cl)
             chart("α (°)", "Cd", \.alpha, \.cd)
             chart("Cd", "Cl", \.cd, \.cl)
@@ -154,14 +154,14 @@ struct UIUCCharts: View {
                     .foregroundStyle(by: .value("Source", "RANS"))
                     .symbol {
                         if p.converged {
-                            Circle().fill(S37.C.chart1).frame(width: 6, height: 6)
+                            Circle().fill(Snell.C.chart1).frame(width: 6, height: 6)
                         } else {
-                            Circle().strokeBorder(S37.C.chart1, lineWidth: 1.5).frame(width: 7, height: 7)
+                            Circle().strokeBorder(Snell.C.chart1, lineWidth: 1.5).frame(width: 7, height: 7)
                         }
                     }
             }
         }
-        .chartForegroundStyleScale(["Tunnel": S37.C.ink, "Estimate": S37.C.chart2, "RANS": S37.C.chart1])
+        .chartForegroundStyleScale(["Tunnel": Snell.C.ink, "Estimate": Snell.C.chart2, "RANS": Snell.C.chart1])
         .chartXAxisLabel(xName)
         .chartYAxisLabel(yName)
         .chartXScale(domain: .automatic(includesZero: false))

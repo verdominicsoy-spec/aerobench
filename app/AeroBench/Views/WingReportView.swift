@@ -35,7 +35,7 @@ struct WingReportView: View {
             }
             Spacer(minLength: 0)
             Text("AeroBench, 2D section. A quick check before a full CFD run, not a replacement for it: the live estimate is within about 2% of RANS on lift and 10% high on drag for a main-and-flap wing; RANS matched wind-tunnel lift within 2% on NACA 0012.")
-                .font(.system(size: 7)).foregroundStyle(.secondary)
+                .font(.system(size: 7)).foregroundStyle(.white.opacity(0.6))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(24)
@@ -49,7 +49,7 @@ struct WingReportView: View {
         HStack(alignment: .firstTextBaseline) {
             Text(title).font(.system(size: 18, weight: .semibold))
             Spacer()
-            Text(Date.now.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 9)).foregroundStyle(.secondary)
+            Text(Date.now.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 9)).foregroundStyle(.white.opacity(0.6))
         }
     }
 
@@ -215,7 +215,7 @@ struct WingReportView: View {
             }
         }
         return VStack(alignment: .leading, spacing: 2) {
-            Text("Surface pressure, \(source) (−Cp up)").font(.system(size: 8)).foregroundStyle(.secondary)
+            Text("Surface pressure, \(source) (−Cp up)").font(.system(size: 8)).foregroundStyle(.white.opacity(0.6))
             Chart(points) { p in
                 LineMark(x: .value("x (mm)", p.x), y: .value("−Cp", p.minusCp), series: .value("s", p.series))
                     .lineStyle(StrokeStyle(lineWidth: 0.8))
@@ -232,7 +232,7 @@ struct WingReportView: View {
         let rows = estimate?.rows ?? []
         return VStack(alignment: .leading, spacing: 2) {
             Text(rows.isEmpty ? "Lift against wing angle: no live estimate yet" : "Live estimate: Cl against wing angle")
-                .font(.system(size: 8)).foregroundStyle(.secondary)
+                .font(.system(size: 8)).foregroundStyle(.white.opacity(0.6))
             Chart {
                 ForEach(rows) { r in
                     LineMark(x: .value("α", r.alpha), y: .value("Cl", wing.shownCl(r.cl)))
@@ -250,7 +250,7 @@ struct WingReportView: View {
             .chartYScale(domain: .automatic(includesZero: false))
             .font(.system(size: 7))
             if rans != nil {
-                Text("Square: the RANS run").font(.system(size: 7)).foregroundStyle(.secondary)
+                Text("Square: the RANS run").font(.system(size: 7)).foregroundStyle(.white.opacity(0.6))
             }
         }
     }
@@ -260,7 +260,7 @@ struct WingReportView: View {
         let width = 547.0, height = min(width * h / max(w, 1e-9), 200)
         let scale = min(width / w, height / h)
         return VStack(alignment: .leading, spacing: 2) {
-            Text("\(scalar.name), RANS, with streamlines").font(.system(size: 8)).foregroundStyle(.secondary)
+            Text("\(scalar.name), RANS, with streamlines").font(.system(size: 8)).foregroundStyle(.white.opacity(0.6))
             Canvas { ctx, size in
                 let rect = CGRect(x: (size.width - w * scale) / 2, y: 0, width: w * scale, height: h * scale)
                 func view(_ p: SIMD2<Double>) -> CGPoint {
@@ -287,7 +287,7 @@ struct WingReportView: View {
             .frame(width: width, height: height)
             if scalar.range.count == 2 {
                 Text(String(format: "Colour range %.2f to %.2f", scalar.range[0], scalar.range[1]))
-                    .font(.system(size: 7)).foregroundStyle(.secondary)
+                    .font(.system(size: 7)).foregroundStyle(.white.opacity(0.6))
             }
         }
     }

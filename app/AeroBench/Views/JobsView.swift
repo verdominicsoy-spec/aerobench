@@ -8,10 +8,10 @@ struct JobsView: View {
     var body: some View {
         let jobs = app.jobs
         if jobs.jobs.isEmpty {
-            S37EmptyState(title: "No jobs yet", line: "Every engine run from every tool lands here.") {
-                Button("Ping engine") { app.runPing() }.buttonStyle(S37ButtonStyle())
+            SnellEmptyState(title: "No jobs yet", line: "Every engine run from every tool lands here.") {
+                Button("Ping engine") { app.runPing() }.buttonStyle(SnellButtonStyle())
             }
-            .s37Region()
+            .snellRegion()
         } else {
             HSplitView {
                 List(jobs.jobs, selection: Binding(get: { jobs.selected?.id }, set: { jobs.selectedID = $0 })) { job in
@@ -27,13 +27,13 @@ struct JobsView: View {
                         }
                 }
                 .scrollContentBackground(.hidden)
-                .s37Region()
+                .snellRegion()
                 .frame(minWidth: 260, idealWidth: 320, maxWidth: 420)
 
                 Group {
                     if let job = jobs.selected { JobDetailView(job: job) }
                 }
-                .s37Region()
+                .snellRegion()
                 .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -45,11 +45,11 @@ struct JobStatusIcon: View {
 
     var body: some View {
         switch status {
-        case .queued: Image(systemName: "clock").foregroundStyle(S37.C.inkSecondary)
-        case .running: Image(systemName: "play.circle").foregroundStyle(S37.C.sageInk)
-        case .succeeded: Image(systemName: "checkmark.circle").foregroundStyle(S37.C.sageInk)
-        case .failed: Image(systemName: "xmark.octagon").foregroundStyle(S37.C.critical)
-        case .cancelled: Image(systemName: "stop.circle").foregroundStyle(S37.C.inkSecondary)
+        case .queued: Image(systemName: "clock").foregroundStyle(Snell.C.inkSecondary)
+        case .running: Image(systemName: "play.circle").foregroundStyle(Snell.C.sageInk)
+        case .succeeded: Image(systemName: "checkmark.circle").foregroundStyle(Snell.C.sageInk)
+        case .failed: Image(systemName: "xmark.octagon").foregroundStyle(Snell.C.critical)
+        case .cancelled: Image(systemName: "stop.circle").foregroundStyle(Snell.C.inkSecondary)
         }
     }
 }
@@ -65,13 +65,13 @@ struct JobRow: View {
                 Spacer()
                 Text(job.created, format: .dateTime.day().month().hour().minute().second())
                     .font(.system(size: 12, weight: .medium)).monospacedDigit()
-                    .foregroundStyle(S37.C.inkTertiary)
+                    .foregroundStyle(Snell.C.inkTertiary)
             }
             if job.status == .running {
                 ProgressView(value: job.progress, total: 100)
             }
             if let line = subtitle {
-                Text(line).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).lineLimit(1)
+                Text(line).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).lineLimit(1)
             }
         }
         .padding(.vertical, 2)
@@ -92,22 +92,22 @@ struct JobDetailView: View {
     private static let previewLimit = 20_000
 
     var body: some View {
-        VStack(alignment: .leading, spacing: S37.Space.s4) {
-            HStack(alignment: .firstTextBaseline, spacing: S37.Space.s2) {
+        VStack(alignment: .leading, spacing: Snell.Space.s4) {
+            HStack(alignment: .firstTextBaseline, spacing: Snell.Space.s2) {
                 JobStatusIcon(status: job.status)
                 Text(job.title).font(.system(size: 20, weight: .semibold))
-                Text(job.status.rawValue).font(.system(size: 14)).foregroundStyle(S37.C.inkSecondary)
+                Text(job.status.rawValue).font(.system(size: 14)).foregroundStyle(Snell.C.inkSecondary)
                 Spacer()
                 if !job.status.isFinished {
                     Button("Cancel job") { app.jobs.cancel(job) }
-                        .buttonStyle(S37ButtonStyle())
+                        .buttonStyle(SnellButtonStyle())
                         .disabled(job.cancelRequested)
                 }
-                Button("Run again") { app.jobs.runAgain(job) }.buttonStyle(S37ButtonStyle())
-                Button("Reveal in Finder") { app.jobs.revealInFinder(job) }.buttonStyle(S37ButtonStyle())
+                Button("Run again") { app.jobs.runAgain(job) }.buttonStyle(SnellButtonStyle())
+                Button("Reveal in Finder") { app.jobs.revealInFinder(job) }.buttonStyle(SnellButtonStyle())
             }
             Text("\(job.command)  \(job.id)").font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(S37.C.inkTertiary).textSelection(.enabled)
+                .foregroundStyle(Snell.C.inkTertiary).textSelection(.enabled)
 
             if job.status == .running || job.status == .succeeded {
                 ProgressView(value: job.progress, total: 100) {
@@ -116,20 +116,20 @@ struct JobDetailView: View {
             }
 
             if job.status == .failed, let message = job.message {
-                Label(message, systemImage: "xmark.octagon").foregroundStyle(S37.C.critical)
+                Label(message, systemImage: "xmark.octagon").foregroundStyle(Snell.C.critical)
                 if let detail = job.detail { inset(detail, maxHeight: 120) }
             }
 
             if let result = job.resultText {
-                HStack(spacing: S37.Space.s2) {
+                HStack(spacing: Snell.Space.s2) {
                     Text("result.json").font(.system(size: 14, weight: .semibold))
                     if result.count > Self.previewLimit {
                         Text("first \(Self.previewLimit / 1000) kB of \(result.utf8.count / 1000) kB")
-                            .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkTertiary)
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkTertiary)
                     }
                     Spacer()
                     Button("Open") { NSWorkspace.shared.open(job.workdir.appendingPathComponent(JobFolder.resultFile)) }
-                        .buttonStyle(S37ButtonStyle(kind: .plain))
+                        .buttonStyle(SnellButtonStyle(kind: .plain))
                 }
                 // One Text can't lay out a large file (it draws blank), so show the start.
                 inset(result.count > Self.previewLimit ? String(result.prefix(Self.previewLimit)) + "\n…" : result, maxHeight: 160)
@@ -137,7 +137,7 @@ struct JobDetailView: View {
 
             LogView(lines: job.log)
         }
-        .padding(S37.Space.s3)
+        .padding(Snell.Space.s3)
     }
 
     /// Monospaced text in the pane's inset tint, scrolling past `maxHeight`
@@ -147,21 +147,21 @@ struct JobDetailView: View {
                 .font(.system(size: 12, design: .monospaced))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(S37.Space.s3)
+                .padding(Snell.Space.s3)
         }
         .frame(maxHeight: maxHeight)
-        .background(RoundedRectangle(cornerRadius: S37.Radius.md, style: .continuous).fill(S37.C.inset))
+        .background(RoundedRectangle(cornerRadius: Snell.Radius.md, style: .continuous).fill(Snell.C.inset))
     }
 }
 
-/// A job's log as glassout prints it: machine output, one console per screen.
+/// A job's log on the console: machine output, one console per screen.
 struct LogView: View {
     let lines: [LogLine]
 
     var body: some View {
-        GOScreen {
+        SnellConsole {
             VStack(alignment: .leading, spacing: 8) {
-                GOMeta(text: "Log, \(lines.count) \(lines.count == 1 ? "line" : "lines")")
+                SnellConsoleMeta(text: "Log, \(lines.count) \(lines.count == 1 ? "line" : "lines")")
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 2) {
@@ -186,10 +186,10 @@ struct LogView: View {
 
     private func color(for line: LogLine) -> Color {
         switch line.level {
-        case "error", "stderr": GO.C.critical
-        case "warning": GO.C.clayInk
-        case "saved": GO.C.phosphorBright
-        default: GO.C.phosphor
+        case "error", "stderr": Snell.C.critical
+        case "warning": Snell.C.clayInk
+        case "saved": Snell.C.sage
+        default: Snell.C.ink
         }
     }
 }

@@ -31,9 +31,9 @@ struct AccuracyHelpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("How far to trust each solver")
-                    .font(.title2.bold())
+                    .font(.system(size: 15, weight: .semibold).bold())
                 Text("AeroBench is a quick sanity check before you spend hours in STAR-CCM+. Use the fast solvers to narrow things down and RANS to check the few designs worth a proper run.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.6))
                 ForEach(solvers) { s in
                     GroupBox {
                         Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 6) {
@@ -44,13 +44,13 @@ struct AccuracyHelpView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     } label: {
-                        Text(s.name).font(.headline)
+                        Text(s.name).font(.system(size: 15, weight: .semibold))
                     }
                 }
                 UIUCSection()
                 Text("RANS runs as on the car when 3D is on; everything else is 2D. A 3D wing makes less lift than its section, so a 2D number will be above STAR-CCM+ on the full car.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.6))
             }
             .padding(20)
             .frame(maxWidth: 680, alignment: .leading)
@@ -61,7 +61,7 @@ struct AccuracyHelpView: View {
     private func row(_ label: String, _ text: String) -> some View {
         GridRow {
             Text(label)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.6))
                 .gridColumnAlignment(.trailing)
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)

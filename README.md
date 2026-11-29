@@ -85,9 +85,9 @@ set in Settings (the SU2_CFD binary or its folder).
 
 ## Projects and jobs
 
-The dock across the top holds the project, the four tools in working order
-(Wing Lab, Lap Sim, CAD Viewer, Flow Field) and the engine's jobs; ⌘1 to ⌘6
-switch between them.
+The tabs across the top hold the tools in working order (Wing Lab, Lap Sim,
+CAD, Flow, Prism) and the engine's jobs; the project button sits in the
+header, on the right. ⌘1 to ⌘7 switch between them.
 
 A project is a folder:
 
@@ -152,8 +152,10 @@ its chord; *Snap* and the angle and chord locks help. Wings start inverted
 for downforce (a bigger angle means more downforce either way up). Gap
 (trailing edge of the element in front to this one's surface) and overlap
 (along the main chord) can be typed and move the element. Overlapping or
-too-close elements turn red; an optional rules box (you place it, using
-data/rules/fs2027_aero.json as the reference) turns them purple. ⌘Z / ⇧⌘Z
+too-close elements turn red; an optional rules box (typed as length ×
+height and where its front and bottom edges sit, using
+data/rules/fs2027_aero.json as the reference) turns them purple. With a base
+car the box is the car's; turn off *Use the car's box* to type your own. ⌘Z / ⇧⌘Z
 undo and redo.
 
 **Removing things**: select an element and press Delete (or right-click it)
@@ -261,7 +263,7 @@ converge is drawn faded and labelled. *Show Flow Field* still opens the
 run's flow.vtu in Finder for ParaView.
 
 **Compare** (pin in the toolbar): pin the wing as A, then keep editing. A
-stays on the canvas as a dashed purple outline, its Cp and estimate curves
+stays on the canvas as a dashed cyan outline, its Cp and estimate curves
 are drawn dashed beside the current wing's, and the results strip shows A's
 numbers and the difference from the best solver both have (CFD, else the
 estimate, else the preview). *Swap* puts A back on the canvas (undoable).

@@ -6,52 +6,28 @@ import simd
 
 struct WingLabView: View {
     @Environment(AppState.self) private var app
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         let lab = app.wingLab
         HSplitView {
             if lab.showLibrary {
                 AirfoilLibraryPanel()
-                    .s37Region()
+                    .snellRegion()
                     .frame(minWidth: 240, idealWidth: 280, maxWidth: 380)
             }
             VSplitView {
                 CanvasHost()
-                    .s37Region()
+                    .snellRegion()
                     .frame(minHeight: 200, maxHeight: .infinity)
                 WingResultsPane()
-                    .s37Region()
+                    .snellRegion()
                     .frame(minHeight: 200, idealHeight: 300)
             }
             .frame(minWidth: 440, maxWidth: .infinity)
             if lab.showInspector {
                 WingInspector()
-                    .s37Region()
+                    .snellRegion()
                     .frame(minWidth: 320, idealWidth: 350, maxWidth: 440)
-            }
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                Button { lab.showLibrary.toggle() } label: { Label("Library", systemImage: "sidebar.left") }
-                    .help(lab.showLibrary ? "Hide library (⌥⌘L)" : "Show library (⌥⌘L)")
-            }
-            ToolbarItemGroup {
-                Menu {
-                    Button(lab.pinned == nil ? "Pin This Wing as A" : "Pin This Wing as A Instead") { lab.pinCurrent() }
-                        .disabled(lab.wing.elements.isEmpty)
-                    Button("Swap A and This Wing") { lab.swapWithPinned() }
-                        .disabled(lab.pinned == nil)
-                    Button("Clear A") { lab.pinned = nil }
-                        .disabled(lab.pinned == nil)
-                } label: {
-                    Label("Compare", systemImage: lab.pinned == nil ? "pin" : "pin.fill")
-                }
-                .help("Pin a design as A to compare the wing you edit against it")
-                Button { openWindow(id: "accuracy") } label: { Label("Accuracy", systemImage: "questionmark.circle") }
-                    .help("How far to trust each solver")
-                Button { lab.showInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
-                    .help(lab.showInspector ? "Hide inspector (⌥⌘I)" : "Show inspector (⌥⌘I)")
             }
         }
         .onChange(of: app.car.selected) {
@@ -85,9 +61,9 @@ struct CanvasHost: View {
                 ScrollView {
                     if app.car.setup == nil {
                         Text("Set up the base car in the inspector's Car section to put this wing on it.")
-                            .foregroundStyle(S37.C.inkSecondary)
+                            .foregroundStyle(Snell.C.inkSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(S37.Space.s4)
+                            .padding(Snell.Space.s4)
                     } else {
                         SideViewPane().padding(6)
                     }
@@ -107,7 +83,7 @@ struct CanvasModePicker: View {
     @Environment(AppState.self) private var app
     var body: some View {
         @Bindable var lab = app.wingLab
-        S37Segmented(options: WingLabModel.CanvasMode.allCases.map { ($0, $0.rawValue) }, selection: $lab.canvasMode)
+        SnellSegmented(options: WingLabModel.CanvasMode.allCases.map { ($0, $0.rawValue) }, selection: $lab.canvasMode)
             .fixedSize()
     }
 }
@@ -121,7 +97,7 @@ struct AirfoilLibraryPanel: View {
     var body: some View {
         @Bindable var lab = app.wingLab
         VStack(spacing: 0) {
-            S37Segmented(options: WingLabModel.LibraryTab.allCases.map { ($0, $0.rawValue) }, selection: $lab.libraryTab)
+            SnellSegmented(options: WingLabModel.LibraryTab.allCases.map { ($0, $0.rawValue) }, selection: $lab.libraryTab)
                 .fixedSize()
                 .padding(8)
             if lab.libraryTab == .cards {
@@ -172,9 +148,9 @@ struct AirfoilLibraryPanel: View {
                 .listStyle(.plain)
                 Divider()
                 HStack {
-                    Text("\(shown.count) of \(lab.library.count)").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                    Text("\(shown.count) of \(lab.library.count)").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                     if !lab.hidden.isEmpty {
-                        Toggle("Show \(lab.hidden.count) hidden", isOn: $lab.showHidden).toggleStyle(.checkbox).font(.caption)
+                        Toggle("Show \(lab.hidden.count) hidden", isOn: $lab.showHidden).toggleStyle(SnellToggleButtonStyle()).font(.system(size: 12, weight: .medium))
                     }
                     Spacer()
                     Button("Import .dat or .csv…") { app.importAirfoilsPanel() }
@@ -189,14 +165,14 @@ struct AirfoilLibraryPanel: View {
 
     @ViewBuilder private func missingLibrary(_ lab: WingLabModel) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Airfoil library").font(.headline)
+            Text("Airfoil library").font(.system(size: 15, weight: .semibold))
             Text("The UIUC airfoil database (about 1,600 sections) is downloaded to your Mac, not shipped with AeroBench. NACA 4 and 5-digit sections are always there.")
-                .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
             Button("Download the Library") { app.downloadAirfoils() }
-                .buttonStyle(S37ButtonStyle(kind: .prominent))
+                .buttonStyle(SnellButtonStyle(kind: .prominent))
             Button("NACA Sections Only") { app.buildAirfoilIndex() }
             if let error = lab.libraryError {
-                Text(error).font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                Text(error).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
             }
             Spacer()
         }
@@ -208,24 +184,16 @@ struct AirfoilLibraryPanel: View {
             TextField("Search, e.g. 4412 or e423", text: lab.filter.text)
                 .textFieldStyle(.roundedBorder)
             HStack {
-                Picker("Family", selection: lab.filter.family) {
-                    Text("All families").tag(String?.none)
-                    ForEach(lab.wrappedValue.families, id: \.self) { Text($0).tag(String?.some($0)) }
-                }
-                .labelsHidden()
-                Picker("Source", selection: lab.filter.source) {
-                    Text("All").tag(String?.none)
-                    Text("NACA").tag(String?.some("naca"))
-                    Text("UIUC").tag(String?.some("uiuc"))
-                    Text("Mine").tag(String?.some("mine"))
-                }
-                .labelsHidden()
-                .frame(width: 80)
+                SnellMenu(label: "Family", selection: lab.filter.family,
+                          options: [(String?.none, "All families")] + lab.wrappedValue.families.map { (String?.some($0), $0) })
+                SnellMenu(label: "Source", selection: lab.filter.source,
+                          options: [(String?.none, "All"), (String?.some("naca"), "NACA"), (String?.some("uiuc"), "UIUC"), (String?.some("mine"), "Mine")])
+                    .frame(width: 80)
             }
             RangeRow(label: "Thickness", range: lab.filter.thickness, bounds: 0...0.4)
             RangeRow(label: "Camber", range: lab.filter.camber, bounds: -0.05...0.15)
             Toggle("Favourites only", isOn: lab.filter.favouritesOnly)
-                .font(.caption)
+                .font(.system(size: 12, weight: .medium))
             polarControls(lab.wrappedValue)
         }
         .padding(8)
@@ -233,8 +201,9 @@ struct AirfoilLibraryPanel: View {
 
     @ViewBuilder private func polarControls(_ lab: WingLabModel) -> some View {
         HStack {
-            Picker("Sort", selection: Binding(get: { lab.librarySort }, set: { lab.librarySort = $0 })) {
-                ForEach(AirfoilLibrary.Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            SnellRow("Sort") {
+                SnellMenu(label: "Sort", selection: Binding(get: { lab.librarySort }, set: { lab.librarySort = $0 }),
+                          options: AirfoilLibrary.Sort.allCases.map { ($0, $0.rawValue) })
             }
             .disabled(lab.libraryPolars == nil)
             .frame(maxWidth: 150)
@@ -244,12 +213,12 @@ struct AirfoilLibraryPanel: View {
                 .disabled(lab.polarsJob.map { !$0.status.isFinished } ?? false)
                 .help(String(format: "NeuralFoil for every section at Re %.2g (the main element's), a few seconds", re))
         }
-        .font(.caption)
+        .font(.system(size: 12, weight: .medium))
         .controlSize(.small)
         if let p = lab.libraryPolars {
             let stale = abs(p.re - lab.libraryRe) / p.re > 0.2
             Text(String(format: "Polars at Re %.2g%@", p.re, stale ? ", the main element is now at a different Re" : ""))
-                .font(.caption2).foregroundStyle(stale ? S37.C.clayInk : Color.secondary)
+                .font(.system(size: 12)).foregroundStyle(stale ? Snell.C.clayInk : Color.white.opacity(0.6))
         }
         if let job = lab.polarsJob, !job.status.isFinished || job.status == .failed {
             JobInlineStatus(job: job)
@@ -266,7 +235,7 @@ struct RangeRow: View {
     var body: some View {
         let lo = max(range.lowerBound, bounds.lowerBound), hi = min(range.upperBound, bounds.upperBound)
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(label) \(Int((lo * 100).rounded()))–\(Int((hi * 100).rounded()))%").font(.caption)
+            Text("\(label) \(Int((lo * 100).rounded()))–\(Int((hi * 100).rounded()))%").font(.system(size: 12, weight: .medium))
             HStack(spacing: 4) {
                 Slider(value: Binding(get: { lo }, set: { range = min($0, hi)...range.upperBound }), in: bounds)
                 Slider(value: Binding(get: { hi }, set: { range = range.lowerBound...max($0, lo) }), in: bounds)
@@ -291,19 +260,19 @@ struct AirfoilRow: View {
                 Text(airfoil.name).lineLimit(1)
                 Text(String(format: "t %.1f%%  c %.1f%%", airfoil.thickness * 100, airfoil.camber * 100)
                      + (airfoil.teThickness > 0.002 ? String(format: "  TE %.1f%%", airfoil.teThickness * 100) : ""))
-                    .font(.caption2.monospacedDigit()).foregroundStyle(S37.C.inkSecondary)
+                    .font(.system(size: 12).monospacedDigit()).foregroundStyle(Snell.C.inkSecondary)
                 if let p = polar {
                     Text(String(format: "Cl max %.2f at %.0f°  L/D %.0f", p.clMax, p.alphaClMax, p.ldMax) + (p.trusted ? "" : " ?"))
-                        .font(.caption2.monospacedDigit()).foregroundStyle(p.trusted ? Color.secondary : S37.C.clayInk)
+                        .font(.system(size: 12).monospacedDigit()).foregroundStyle(p.trusted ? Color.white.opacity(0.6) : Snell.C.clayInk)
                         .help(p.trusted ? "NeuralFoil, this section alone" : "NeuralFoil is unsure here, or maximum lift is past 24°")
                 }
             }
             Spacer()
             Button(action: toggleFavourite) { Image(systemName: favourite ? "star.fill" : "star") }
-                .buttonStyle(.borderless)
-                .foregroundStyle(favourite ? S37.C.ochre : .secondary)
+                .buttonStyle(SnellButtonStyle(kind: .plain))
+                .foregroundStyle(favourite ? Snell.C.ochre : .white.opacity(0.6))
             Button(action: add) { Image(systemName: "plus.circle") }
-                .buttonStyle(.borderless)
+                .buttonStyle(SnellButtonStyle(kind: .plain))
                 .help("Or drag it onto the canvas")
         }
         .contentShape(Rectangle())
@@ -327,7 +296,7 @@ struct AirfoilThumbnail: View {
                 if i == 0 { path.move(to: q) } else { path.addLine(to: q) }
             }
             path.closeSubpath()
-            ctx.fill(path, with: .color(.secondary.opacity(0.35)))
+            ctx.fill(path, with: .color(.white.opacity(0.6).opacity(0.35)))
             ctx.stroke(path, with: .color(.primary.opacity(0.7)), lineWidth: 0.8)
         }
     }
@@ -422,11 +391,11 @@ struct WingCanvas: View {
     @ViewBuilder private func overlay(_ lab: WingLabModel) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text("Showing").font(.system(size: 12, weight: .semibold)).foregroundStyle(S37.C.inkSecondary)
+                Text("Showing").font(.system(size: 12, weight: .semibold)).foregroundStyle(Snell.C.inkSecondary)
                 Text((lab.pinned != nil && lab.replayIndex == nil ? "B: " : "") + lab.shownVersion)
-                    .font(.caption.monospacedDigit()).lineLimit(1)
+                    .font(.system(size: 12, weight: .medium).monospacedDigit()).lineLimit(1)
                 if let a = lab.pinned, lab.replayIndex == nil {
-                    Text("A: " + a.version).font(.caption).foregroundStyle(S37.C.chart6).lineLimit(1)
+                    Text("A: " + a.version).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.chart6).lineLimit(1)
                 }
             }
             .canvasPlate()
@@ -435,19 +404,19 @@ struct WingCanvas: View {
             .overlay(alignment: .topTrailing) { CanvasModePicker() }
             HStack(alignment: .top, spacing: 6) {
             HStack(spacing: 6) {
-                Text("Live estimate").font(.system(size: 12, weight: .semibold)).foregroundStyle(S37.C.inkSecondary)
+                Text("Live estimate").font(.system(size: 12, weight: .semibold)).foregroundStyle(Snell.C.inkSecondary)
                 // NeuralFoil's viscous numbers once they are in; the panel method's lift until then.
                 if let e = lab.estimate?.row(nearest: lab.wing.alpha), lab.liveStatus == nil {
                     Text(String(format: "Cl %.3f   Cd %.4f   L/D %.1f   α %.1f°", lab.wing.shownCl(e.cl), e.cd, abs(e.cl) / max(e.cd, 1e-9), lab.wing.alpha))
-                        .font(.caption.monospacedDigit())
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
                     if e.separating == true {
                         // Past separation the estimate's drag is far too low (a stalled wing: Cd 0.09 here, 0.36 in RANS).
-                        Text("separating: check with RANS").font(.caption.weight(.semibold)).foregroundStyle(S37.C.clayInk)
+                        Text("separating: check with RANS").font(.system(size: 12, weight: .medium).weight(.semibold)).foregroundStyle(Snell.C.clayInk)
                             .help(e.why ?? "An element separates here.")
                     }
                 } else if let r = lab.preview {
                     Text(String(format: "Cl %.3f (inviscid)   Cm %.3f   α %.1f°", lab.wing.shownCl(r.inviscidCl.reduce(0, +)), r.inviscidCm.reduce(0, +), lab.wing.alpha))
-                        .font(.caption.monospacedDigit())
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
                 }
                 fieldControls(lab)
             }
@@ -460,58 +429,58 @@ struct WingCanvas: View {
                 }
                 .canvasPlate()
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(SnellButtonStyle(kind: .plain))
             if let stage = lab.designStage {
                 HStack(spacing: 8) {
-                    Text("Setting up").font(.system(size: 12, weight: .semibold)).foregroundStyle(S37.C.sageInk)
-                    Text(stage).font(.caption).lineLimit(1)
+                    Text("Setting up").font(.system(size: 12, weight: .semibold)).foregroundStyle(Snell.C.sageInk)
+                    Text(stage).font(.system(size: 12, weight: .medium)).lineLimit(1)
                     ProgressView().controlSize(.small)
                 }
                 .canvasPlate()
             }
             if let job = lab.optimiseJob, !job.status.isFinished {
                 HStack(spacing: 8) {
-                    Text("Optimising").font(.system(size: 12, weight: .semibold)).foregroundStyle(S37.C.sageInk)
+                    Text("Optimising").font(.system(size: 12, weight: .semibold)).foregroundStyle(Snell.C.sageInk)
                     ProgressView(value: job.progress, total: 100).frame(width: 120)
-                    Text(job.progressMessage).font(.caption.monospacedDigit()).foregroundStyle(S37.C.inkSecondary).lineLimit(1)
+                    Text(job.progressMessage).font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(Snell.C.inkSecondary).lineLimit(1)
                 }
                 .canvasPlate()
             }
             if let t = lab.replayTrial, let i = lab.replayIndex {
                 HStack(spacing: 8) {
-                    Text("Time-lapse").font(.system(size: 12, weight: .semibold)).foregroundStyle(S37.C.clayInk)
-                    Text("trial \(t.number) (\(i + 1) of \(lab.replayOrder.count))").font(.caption.monospacedDigit())
+                    Text("Time-lapse").font(.system(size: 12, weight: .semibold)).foregroundStyle(Snell.C.clayInk)
+                    Text("trial \(t.number) (\(i + 1) of \(lab.replayOrder.count))").font(.system(size: 12, weight: .medium).monospacedDigit())
                     if t.state == "fail" {
-                        Text(t.reason ?? "failed").font(.caption).foregroundStyle(S37.C.critical).lineLimit(1)
+                        Text(t.reason ?? "failed").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.critical).lineLimit(1)
                     } else if let load = t.load {
-                        Text(String(format: "downforce Cl %.3f", load)).font(.caption.monospacedDigit())
+                        Text(String(format: "downforce Cl %.3f", load)).font(.system(size: 12, weight: .medium).monospacedDigit())
                     }
                     if let best = lab.replayBestSoFar {
-                        Text(String(format: "best so far %.4g", best)).font(.caption.monospacedDigit()).foregroundStyle(S37.C.inkSecondary)
+                        Text(String(format: "best so far %.4g", best)).font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(Snell.C.inkSecondary)
                     }
-                    Text("dashed: the wing as drawn").font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                    Text("dashed: the wing as drawn").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                 }
                 .canvasPlate()
             }
             if lab.pinned != nil, lab.replayIndex == nil {
-                Text("Dashed slate: A, the pinned design. The wing you edit is B.").font(.caption2).foregroundStyle(S37.C.chart6)
+                Text("Dashed cyan: A, the pinned design. The wing you edit is B.").font(.system(size: 12)).foregroundStyle(Snell.C.chart6)
                     .canvasPlate()
             }
             if let error = lab.previewError {
-                Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(S37.C.clayInk)
+                Label(error, systemImage: "exclamationmark.triangle").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                     .canvasPlate()
             }
             ForEach(Array(lab.wing.issues.enumerated()), id: \.offset) { _, issue in
-                Label(issue.message, systemImage: "exclamationmark.octagon").font(.caption).foregroundStyle(S37.C.critical)
+                Label(issue.message, systemImage: "exclamationmark.octagon").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.critical)
                     .canvasPlate()
             }
             if let r = lab.ransResult, lab.ransField != nil, lab.fieldOnCanvas {
                 if !lab.fieldIsCurrent {
                     Text("Live field: the wing has changed since the last RANS run.")
-                        .font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                        .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                         .canvasPlate()
                 } else if !r.usable {
-                    Text("This RANS run did not converge: the field is not a result.").font(.caption2).foregroundStyle(S37.C.clayInk)
+                    Text("This RANS run did not converge: the field is not a result.").font(.system(size: 12)).foregroundStyle(Snell.C.clayInk)
                         .canvasPlate()
                 }
             }
@@ -527,7 +496,7 @@ struct WingCanvas: View {
                 .canvasPlate()
             }
             Text("Drop an airfoil to add or swap an element. Drag to move; round handle turns, square resizes.")
-                .font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                 .canvasPlate()
         }
         .padding(6)
@@ -566,27 +535,27 @@ struct WingCanvas: View {
     /// Which scalar to show behind the wing, streamlines, the value under the pointer.
     @ViewBuilder private func fieldControls(_ lab: WingLabModel) -> some View {
         if let a = availableField(lab) {
-            Picker("Field", selection: Binding(get: { lab.fieldOnCanvas ? a.scalar.key : "" },
-                                               set: { key in
-                                                   lab.fieldOnCanvas = !key.isEmpty
-                                                   if !key.isEmpty { lab.fieldScalar = key }
-                                               })) {
-                Text("Off").tag("")
-                ForEach(a.field.scalars) { Text($0.name).tag($0.key) }
+            SnellRow("Field") {
+                SnellMenu(label: "Field", selection: Binding(get: { lab.fieldOnCanvas ? a.scalar.key : "" },
+                                                             set: { key in
+                                                                 lab.fieldOnCanvas = !key.isEmpty
+                                                                 if !key.isEmpty { lab.fieldScalar = key }
+                                                             }),
+                          options: [("", "Off")] + a.field.scalars.map { ($0.key, $0.name) })
             }
-            .pickerStyle(.menu).fixedSize().font(.caption)
+            .fixedSize().font(.system(size: 12, weight: .medium))
             .help("The last RANS run's flow over the plane, behind the wing")
             if lab.canShowChange {
                 Toggle("Change from A", isOn: Binding(get: { lab.showChange }, set: { lab.showChange = $0 }))
-                    .toggleStyle(.checkbox).font(.caption)
+                    .toggleStyle(SnellToggleButtonStyle()).font(.system(size: 12, weight: .medium))
                     .help("B's field minus A's: blue where it fell, red where it rose, white where it held")
             }
             if let shown = shownField(lab) {
                 Toggle("Streamlines", isOn: Binding(get: { lab.showStreamlines }, set: { lab.showStreamlines = $0 }))
-                    .toggleStyle(.checkbox).font(.caption)
+                    .toggleStyle(SnellToggleButtonStyle()).font(.system(size: 12, weight: .medium))
                 if let p = hover, let v = shown.field.value(shown.scalar.key, at: shown.toField(p)) {
                     Text(String(format: "%@ %.3f at %.0f, %.0f mm", shown.scalar.name, v, p.x * 1000, p.y * 1000))
-                        .font(.caption.monospacedDigit())
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
                 }
             }
         }
@@ -603,8 +572,8 @@ struct WingCanvas: View {
         if let a = lab.pinned {
             for e in a.wing.elements {
                 let path = Self.outline(e, m)
-                ctx.fill(path, with: .color(S37.C.chart6.opacity(0.08)))
-                ctx.stroke(path, with: .color(S37.C.chart6.opacity(0.8)), style: StrokeStyle(lineWidth: 1.2, dash: [5, 3]))
+                ctx.fill(path, with: .color(Snell.C.chart6.opacity(0.08)))
+                ctx.stroke(path, with: .color(Snell.C.chart6.opacity(0.8)), style: StrokeStyle(lineWidth: 1.2, dash: [5, 3]))
             }
         }
         let wing = lab.wing
@@ -618,22 +587,22 @@ struct WingCanvas: View {
                 let p = m.view(SIMD2(b.minX, band.maxY)), q = m.view(SIMD2(b.maxX, band.minY))
                 let r = CGRect(x: p.x, y: p.y, width: q.x - p.x, height: q.y - p.y)
                 let narrow = wing.span > band.maxSpan + 1e-6
-                if narrow { ctx.fill(Path(r), with: .color(S37.C.clayWash)) }
+                if narrow { ctx.fill(Path(r), with: .color(Snell.C.clayWash)) }
                 var edge = Path()
                 edge.move(to: CGPoint(x: r.minX, y: r.maxY))
                 edge.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-                ctx.stroke(edge, with: .color(S37.C.chart6.opacity(0.6)), style: StrokeStyle(lineWidth: 0.8, dash: [2, 3]))
-                ctx.draw(Text("≤ \(Int((band.maxSpan * 1000).rounded())) mm span").font(.caption2)
-                            .foregroundStyle(narrow ? S37.C.clayInk : S37.C.chart6),
+                ctx.stroke(edge, with: .color(Snell.C.chart6.opacity(0.6)), style: StrokeStyle(lineWidth: 0.8, dash: [2, 3]))
+                ctx.draw(Text("≤ \(Int((band.maxSpan * 1000).rounded())) mm span").font(.system(size: 12))
+                            .foregroundStyle(narrow ? Snell.C.clayInk : Snell.C.chart6),
                          at: CGPoint(x: r.maxX - 60, y: r.midY))
             }
-            ctx.stroke(Path(rect), with: .color(S37.C.chart6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+            ctx.stroke(Path(rect), with: .color(Snell.C.chart6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
             if !wing.rulesClearance.isZero, let i = wing.clearedRulesBox {
                 let p = m.view(SIMD2(i.minX, i.maxY)), q = m.view(SIMD2(i.maxX, i.minY))
                 ctx.stroke(Path(CGRect(x: p.x, y: p.y, width: q.x - p.x, height: q.y - p.y)),
-                           with: .color(S37.C.chart6.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                           with: .color(Snell.C.chart6.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
             }
-            ctx.draw(Text("Rules box").font(.caption2).foregroundStyle(S37.C.chart6), at: CGPoint(x: rect.minX + 30, y: rect.minY - 8))
+            ctx.draw(Text("Rules box").font(.system(size: 12)).foregroundStyle(Snell.C.chart6), at: CGPoint(x: rect.minX + 30, y: rect.minY - 8))
         }
         if let g = wing.groundLine {
             // The ground, along the flow, hatched underneath.
@@ -641,15 +610,15 @@ struct WingCanvas: View {
             var line = Path()
             line.move(to: a)
             line.addLine(to: b)
-            ctx.stroke(line, with: .color(.secondary), lineWidth: 1.5)
+            ctx.stroke(line, with: .color(.white.opacity(0.6)), lineWidth: 1.5)
             var hatch = Path()
             for k in stride(from: -60, through: 60, by: 1) {
                 let p0 = m.view(g.point + Double(k) * 0.02 * g.direction)
                 hatch.move(to: p0)
                 hatch.addLine(to: CGPoint(x: p0.x - 6, y: p0.y + 6))
             }
-            ctx.stroke(hatch, with: .color(.secondary.opacity(0.5)), lineWidth: 0.8)
-            ctx.draw(Text(String(format: "Ground, %.0f mm below", (wing.rideHeight ?? 0) * 1000)).font(.caption2).foregroundStyle(S37.C.inkSecondary),
+            ctx.stroke(hatch, with: .color(.white.opacity(0.6).opacity(0.5)), lineWidth: 0.8)
+            ctx.draw(Text(String(format: "Ground, %.0f mm below", (wing.rideHeight ?? 0) * 1000)).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary),
                      at: CGPoint(x: m.view(g.point).x, y: m.view(g.point).y + 14))
         }
         for (i, e) in wing.elements.enumerated() {
@@ -660,19 +629,19 @@ struct WingCanvas: View {
             }
             path.closeSubpath()
             let selected = lab.selection == i
-            let colour: Color = flagged.contains(i) ? S37.C.critical : (outside.contains(i) ? S37.C.chart6 : (selected ? S37.C.sage : S37.C.inkTertiary))
+            let colour: Color = flagged.contains(i) ? Snell.C.critical : (outside.contains(i) ? Snell.C.chart6 : (selected ? Snell.C.sage : Snell.C.inkTertiary))
             // Over the field the elements are solid, so the wing reads against the colours.
             ctx.fill(path, with: onField ? GraphicsContext.Shading.color(Color(white: selected ? 0.7 : 0.55))
                                      : GraphicsContext.Shading.color(colour.opacity(selected ? 0.35 : 0.2)))
             ctx.stroke(path, with: .color(colour), lineWidth: selected ? 2 : 1.2)
-            ctx.draw(Text(WingIssue.label(i)).font(.caption2).foregroundStyle(S37.C.inkSecondary),
+            ctx.draw(Text(WingIssue.label(i)).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary),
                      at: m.view(e.leadingEdge + SIMD2(0, (e.inverted ? 1 : -1) * 0.02)))
             if selected {
                 let le = m.view(e.leadingEdge), te = m.view(e.trailingEdge)
                 let beyond = m.view(e.trailingEdge + 0.12 * e.chord * e.chordDirection)
-                ctx.fill(Path(ellipseIn: CGRect(x: le.x - 4, y: le.y - 4, width: 8, height: 8)), with: .color(S37.C.sage))
-                ctx.stroke(Path(ellipseIn: CGRect(x: te.x - 7, y: te.y - 7, width: 14, height: 14)), with: .color(S37.C.sage), lineWidth: 2)
-                ctx.fill(Path(CGRect(x: beyond.x - 6, y: beyond.y - 6, width: 12, height: 12)), with: .color(S37.C.sage))
+                ctx.fill(Path(ellipseIn: CGRect(x: le.x - 4, y: le.y - 4, width: 8, height: 8)), with: .color(Snell.C.sage))
+                ctx.stroke(Path(ellipseIn: CGRect(x: te.x - 7, y: te.y - 7, width: 14, height: 14)), with: .color(Snell.C.sage), lineWidth: 2)
+                ctx.fill(Path(CGRect(x: beyond.x - 6, y: beyond.y - 6, width: 12, height: 12)), with: .color(Snell.C.sage))
             }
         }
         // Reversed flow from the RANS run of this wing: red on the outline wherever the skin friction points upstream.
@@ -681,7 +650,7 @@ struct WingCanvas: View {
                 guard let cf = s.cf else { continue }
                 for k in s.x.indices where k < cf.count && k < s.y.count && cf[k] < 0 {
                     let c = m.view(r.toWing(SIMD2(s.x[k], s.y[k])))
-                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - 2, y: c.y - 2, width: 4, height: 4)), with: .color(S37.C.critical))
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - 2, y: c.y - 2, width: 4, height: 4)), with: .color(Snell.C.critical))
                 }
             }
         }
@@ -727,10 +696,10 @@ struct WingCanvas: View {
     private func drawReplay(_ ctx: GraphicsContext, _ m: WingMapping, _ lab: WingLabModel, _ replay: Wing) {
         func outline(_ e: WingElement) -> Path { Self.outline(e, m) }
         for e in lab.wing.elements {
-            ctx.stroke(outline(e), with: .color(.secondary.opacity(0.6)), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            ctx.stroke(outline(e), with: .color(.white.opacity(0.6).opacity(0.6)), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
         }
         let failed = lab.replayTrial?.state == "fail"
-        let colour: Color = failed ? S37.C.critical : S37.C.clayInk
+        let colour: Color = failed ? Snell.C.critical : Snell.C.clayInk
         for e in replay.elements {
             let path = outline(e)
             ctx.fill(path, with: .color(colour.opacity(0.3)))
@@ -811,7 +780,7 @@ struct WingResultsPane: View {
         VStack(alignment: .leading, spacing: 0) {
             ResultsSummary()
             Divider()
-            S37Segmented(options: WingLabModel.ResultsTab.allCases.map { ($0, $0.rawValue) }, selection: $lab.resultsTab)
+            SnellSegmented(options: WingLabModel.ResultsTab.allCases.map { ($0, $0.rawValue) }, selection: $lab.resultsTab)
                 .fixedSize()
                 .padding([.top, .horizontal], 8)
             switch lab.resultsTab {
@@ -820,7 +789,7 @@ struct WingResultsPane: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 0) {
                         CpPlot().frame(minWidth: 420)
-                        Rectangle().fill(S37.C.separator).frame(width: 1)
+                        Rectangle().fill(Snell.C.separator).frame(width: 1)
                         PolarPlots().frame(minWidth: 420)
                     }
                     if lab.resultsTab == .pressure { CpPlot() } else { PolarPlots() }
@@ -844,10 +813,10 @@ struct PolarPlots: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("\(element), quick viscous (NeuralFoil), Re \(String(format: "%.0f", polar.re)), Ncrit \(String(format: "%.0f", polar.nCrit))")
-                        .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                        .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                     if rows.contains(where: { !$0.trusted }) {
                         Label("Hollow points: NeuralFoil is not confident there (usually past stall).", systemImage: "exclamationmark.triangle")
-                            .font(.caption).foregroundStyle(S37.C.clayInk)
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                     }
                 }
                 HStack(spacing: 12) {
@@ -869,7 +838,7 @@ struct PolarPlots: View {
                             .foregroundStyle(by: .value("Side", "Pressure side"))
                     }
                     .chartXAxisLabel("α (°)").chartYAxisLabel("Transition x/c")
-                    .chartForegroundStyleScale(range: S37.series)
+                    .chartForegroundStyleScale(range: Snell.series)
                     .chartYScale(domain: 0...1)
                 }
                 if let i = lab.polarElement, lab.wing.elements.indices.contains(i),
@@ -877,7 +846,7 @@ struct PolarPlots: View {
                     HStack {
                         Text(String(format: "At this element's angle (%.1f°): Cl %.3f, Cd %.4f, L/D %.0f, turbulent from %.0f%% chord on the suction side",
                                     here.alpha, here.cl, here.cd, here.liftToDrag, here.transitionSuction * 100))
-                            .font(.caption.monospacedDigit())
+                            .font(.system(size: 12, weight: .medium).monospacedDigit())
                     }
                 }
             }
@@ -888,15 +857,15 @@ struct PolarPlots: View {
             let lab = app.wingLab
             VStack(spacing: 8) {
                 Text("No polar yet: NeuralFoil runs one element's section over a range of angles, a few seconds.")
-                    .foregroundStyle(S37.C.inkSecondary)
+                    .foregroundStyle(Snell.C.inkSecondary)
                 if let i = lab.selection, lab.wing.elements.indices.contains(i) {
                     Button("Run polar of \(WingIssue.label(i))") {
                         lab.solver = .quickViscous
                         app.runWingPolar()
                     }
-                    .buttonStyle(S37ButtonStyle())
+                    .buttonStyle(SnellButtonStyle())
                 } else {
-                    Text("Click an element on the canvas first.").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                    Text("Click an element on the canvas first.").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -912,11 +881,11 @@ struct CFDResults: View {
         let running = [lab.pinnedRansJob, lab.ransJob].contains { $0.map { !$0.status.isFinished } ?? false }
         HStack(spacing: 8) {
             Text("A and B side by side: their flow fields and the change between them (Field, Change from A).")
-                .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
             Spacer()
             if running {
                 ProgressView().controlSize(.small)
-                Text("running both…").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                Text("running both…").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
             } else {
                 Button("Run CFD on A and B") { app.runCFDOnBoth() }
                     .disabled(app.settings.su2Executable == nil)
@@ -926,7 +895,7 @@ struct CFDResults: View {
         .controlSize(.small)
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(Color.secondary.opacity(0.08))
+        .background(Color.white.opacity(0.6).opacity(0.08))
     }
 
     struct Point: Identifiable {
@@ -954,13 +923,13 @@ struct CFDResults: View {
     @ViewBuilder private func ransRuns(_ points: [PolarCharts.Point], _ lab: WingLabModel) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("RANS runs of this wing").font(.caption).bold()
+                Text("RANS runs of this wing").font(.system(size: 12, weight: .medium)).bold()
                 Text(points.count == 1
                      ? "One angle so far: run RANS at other wing angles (or a sweep, in free air) to draw the curves."
                      : "\(points.count) wing angles, the latest run at each, \(lab.turbulenceModel.rawValue) model.")
-                    .font(.caption2).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
                 if points.contains(where: { !$0.good }) {
-                    Text("Rust points did not converge: not results.").font(.caption2).foregroundStyle(S37.C.chart5)
+                    Text("Orange points did not converge: not results.").font(.system(size: 12)).foregroundStyle(Snell.C.chart5)
                 }
             }
             .frame(width: 260, alignment: .leading)
@@ -976,62 +945,62 @@ struct CFDResults: View {
             if !lab.ransIsCurrent {
                 Label("The wing has changed since this run: these numbers are for the wing as it was. Run CFD again for this one.",
                       systemImage: "exclamationmark.triangle")
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.clayInk)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     if r.converged && r.averaged == true {
-                        Label("Converged on average", systemImage: "checkmark.seal").foregroundStyle(S37.C.sageInk)
-                        Text(r.reason ?? "").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                        Label("Converged on average", systemImage: "checkmark.seal").foregroundStyle(Snell.C.sageInk)
+                        Text(r.reason ?? "").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
                     } else if r.converged {
-                        Label("Converged", systemImage: "checkmark.seal").foregroundStyle(S37.C.sageInk)
+                        Label("Converged", systemImage: "checkmark.seal").foregroundStyle(Snell.C.sageInk)
                     } else if r.unsteady == true {
-                        Label("Unsteady: the mean of a moving flow", systemImage: "waveform.path").foregroundStyle(S37.C.clayInk)
-                        Text(r.reason ?? "").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                        Label("Unsteady: the mean of a moving flow", systemImage: "waveform.path").foregroundStyle(Snell.C.clayInk)
+                        Text(r.reason ?? "").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
                     } else {
-                        Label("Not converged: not a result", systemImage: "xmark.octagon").foregroundStyle(S37.C.critical)
-                        Text(r.reason ?? "").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                        Label("Not converged: not a result", systemImage: "xmark.octagon").foregroundStyle(Snell.C.critical)
+                        Text(r.reason ?? "").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
                     }
-                    Text("\(r.modelName), \(r.meshLevel) mesh, Re \(String(format: "%.0f", r.re))").font(.caption)
+                    Text("\(r.modelName), \(r.meshLevel) mesh, Re \(String(format: "%.0f", r.re))").font(.system(size: 12, weight: .medium))
                     if r.beforeTurbulenceFix && r.model != "sa" {
                         Text("Run before 13 Nov 2026: the turbulence set decayed about sevenfold before the wing. Run it again.")
-                            .font(.caption2).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                     }
                     if let f = r.finite {
                         Text(String(format: "As on the car: flow turned %+.1f° by the induced angle (%@: AR %.1f with endplates%@), %ld solves%@. Cd includes %.4f induced drag.",
                                     f.inducedAngle, f.model ?? "lifting line", f.aspectRatioEffective, f.groundFactor < 1 ? ", ground" : "", f.solves,
                                     f.converged ? "" : ", not settled", f.cdInduced))
-                            .font(.caption2).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
                         if let c = f.cliff {
                             Text(String(format: "On a stall cliff: Cl %.2f at %+.2f°, %.2f at %+.2f°, and no angle between settles. On the car this wing sits at its stall, and which part of the span stalls is not shown by one section.",
                                         lab.wing.shownCl(c.clLow), c.low, lab.wing.shownCl(c.clHigh), c.high))
-                                .font(.caption2).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                                .font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                         }
                         if let why = f.stopped {
                             Text("Stopped before the induced angle settled: \(why).")
-                                .font(.caption2).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                                .font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                         }
                     } else if lab.wing.endplateHeight == nil && lab.wing.factor3D == 1 {
                         let ar = lab.wing.span / max(lab.wing.refChord, 1e-9)
                         Text(String(format: "2D section at its full angle, 3D factor 1. At %.0f mm span (AR %.1f) and no endplates lifting line gives about %.0f%% of this on the car.",
                                     lab.wing.span * 1000, ar, 100 * ar / (ar + 2)))
-                            .font(.caption2).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                     }
                     if let b = r.bracket?.sst {
                         Text(String(format: "Fully turbulent (SST, as car CFD usually runs): Cl %.3f, Cd %.4f, %@.",
                                     lab.wing.shownCl(b.cl), b.cd, b.separated == true ? (b.separation ?? "separates") : "attached"))
-                            .font(.caption2).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
                         if r.transitionDecides == true {
                             Label("The boundary layer decides this one: with transition and fully turbulent the answers differ. On track it lies between.",
                                   systemImage: "exclamationmark.triangle")
-                                .font(.caption2).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                                .font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     if let sep = r.separated {
                         Label(sep ? "Separates" : "Attached", systemImage: sep ? "exclamationmark.triangle.fill" : "checkmark.circle")
-                            .font(.caption.bold()).foregroundStyle(sep ? S37.C.critical : S37.C.sageInk)
-                        ForEach(r.regionLines(), id: \.self) { Text($0).font(.caption2).fixedSize(horizontal: false, vertical: true) }
+                            .font(.system(size: 12, weight: .medium).bold()).foregroundStyle(sep ? Snell.C.critical : Snell.C.sageInk)
+                        ForEach(r.regionLines(), id: \.self) { Text($0).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true) }
                     }
                     MeshAdviceView(advice: app.meshAdvice(r), level: r.meshLevel, running: lab.ransJob.map { !$0.status.isFinished } ?? false) { app.runCFDOnMesh($0) }
                     Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 2) {
@@ -1053,25 +1022,25 @@ struct CFDResults: View {
                             Text(String(format: "%.4f", r.cd)).bold()
                         }
                     }
-                    .font(.caption.monospacedDigit())
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     Text(String(format: "L/D %.1f · %ld iterations · residual down %.1f orders", r.liftToDrag, r.iterations, r.residualDrop))
-                        .font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                        .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                     if let note = r.dragCaveat {
-                        Text(note).font(.caption2).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                        Text(note).font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                     }
                     if let cd = r.cdLaminar {
                         Text(String(format: "Cd %.4f allowing for laminar runs (fully turbulent model reads high at low Re)", cd))
-                            .font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                     }
                     Text("\(r.mesh.cells) cells: \(r.mesh.quads) quads (\(r.mesh.layers) wall layers), \(r.mesh.triangles) triangles")
-                        .font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                        .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                     if let attempts = r.attempts, attempts.count > 1 {
                         Text("Diverged at CFL \(attempts.dropLast().map { String(format: "%g", $0.cfl) }.joined(separator: ", ")); finished at CFL \(String(format: "%g", r.cfl ?? 0)).")
-                            .font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                     }
                     if r.scheme == "fds" {
                         Text("Finished only on the upwind fallback scheme, which is more dissipative: drag reads high (about 40% at 10° on NACA 0012). Lift is fine for comparisons.")
-                            .font(.caption2).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                     }
                     HStack {
                         if let folder = lab.ransFolder, let field = r.field {
@@ -1079,18 +1048,18 @@ struct CFDResults: View {
                                 .help("flow.vtu, for ParaView")
                         }
                     }
-                    .buttonStyle(.link).font(.caption)
+                    .buttonStyle(SnellButtonStyle(kind: .plain)).font(.system(size: 12, weight: .medium))
                 }
                 .frame(width: 260, alignment: .leading)
                 .scrollableColumn()
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text("Surface Cp").font(.caption).bold()
+                        Text("Surface Cp").font(.system(size: 12, weight: .medium)).bold()
                         Spacer()
                         Text(lab.ransField == nil ? "No flow field for this run (from before the field view, or the flow file was not written)."
                              : lab.fieldIsCurrent ? "The flow field is on the canvas (Field, top left)."
                              : "The wing has changed since this run, so its flow field is not on the canvas.")
-                            .font(.caption2).foregroundStyle(S37.C.inkSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                     }
                     Chart(points(r)) { p in
                         LineMark(x: .value("x (mm)", p.x), y: .value("−Cp", p.minusCp), series: .value("Series", "\(p.element) \(p.run)"))
@@ -1099,12 +1068,12 @@ struct CFDResults: View {
                     .chartXAxisLabel("x (mm)").chartYAxisLabel("−Cp")
                     .chartYScale(domain: CpSpikes.domain(points(r).map(\.minusCp)))
                     .chartXScale(domain: CpSpikes.domain(points(r).map(\.x)))
-                    .chartForegroundStyleScale(range: S37.series)
+                    .chartForegroundStyleScale(range: Snell.series)
                     let friction = cfPoints(r)
                     if !friction.isEmpty {
-                        Text("Skin friction along the flow (below zero: reversed flow)").font(.caption).bold()
+                        Text("Skin friction along the flow (below zero: reversed flow)").font(.system(size: 12, weight: .medium)).bold()
                         Chart {
-                            RuleMark(y: .value("zero", 0)).foregroundStyle(S37.C.inkSecondary.opacity(0.5))
+                            RuleMark(y: .value("zero", 0)).foregroundStyle(Snell.C.inkSecondary.opacity(0.5))
                             ForEach(friction) { p in
                                 LineMark(x: .value("x (mm)", p.x), y: .value("Cf", p.minusCp), series: .value("Series", p.element))
                                     .foregroundStyle(by: .value("Element", p.element))
@@ -1113,7 +1082,7 @@ struct CFDResults: View {
                         .chartXAxisLabel("x (mm)").chartYAxisLabel("Cf")
                         .chartYScale(domain: CpSpikes.domain(friction.map(\.minusCp)))
                         .chartXScale(domain: CpSpikes.domain(points(r).map(\.x)))
-                        .chartForegroundStyleScale(range: S37.series)
+                        .chartForegroundStyleScale(range: Snell.series)
                         .frame(minHeight: 120)
                     }
                 }
@@ -1123,15 +1092,15 @@ struct CFDResults: View {
         } else if let job = [lab.ransJob, lab.sweepJob].compactMap({ $0 }).first(where: { !$0.status.isFinished }) {
             VStack {
                 ProgressView(value: job.progress, total: 100)
-                Text(job.progressMessage).font(.caption)
+                Text(job.progressMessage).font(.system(size: 12, weight: .medium))
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 8) {
-                Text("No CFD yet: a 2D RANS run of the whole wing with SU2, 2 to 5 minutes.").foregroundStyle(S37.C.inkSecondary)
+                Text("No CFD yet: a 2D RANS run of the whole wing with SU2, 2 to 5 minutes.").foregroundStyle(Snell.C.inkSecondary)
                 if app.settings.su2Executable == nil {
-                    Text("Needs SU2: install it under Solvers, RANS CFD.").font(.caption).foregroundStyle(S37.C.clayInk)
+                    Text("Needs SU2: install it under Solvers, RANS CFD.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                 }
                 Button("Run CFD") {
                     app.wingLab.solver = .rans
@@ -1140,9 +1109,9 @@ struct CFDResults: View {
                 .disabled(app.settings.su2Executable == nil || app.wingLab.wing.elements.isEmpty
                           || !app.wingLab.wing.issues.filter { $0.kind != .outsideRules }.isEmpty)
                 if app.wingLab.wing.elements.isEmpty {
-                    Text("Add an element first: drag an airfoil onto the canvas.").font(.caption).foregroundStyle(S37.C.inkSecondary)
+                    Text("Add an element first: drag an airfoil onto the canvas.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                 } else if !app.wingLab.wing.issues.filter({ $0.kind != .outsideRules }).isEmpty {
-                    Text("Fix the overlapping or touching elements first.").font(.caption).foregroundStyle(S37.C.clayInk)
+                    Text("Fix the overlapping or touching elements first.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1206,7 +1175,7 @@ struct CpPlot: View {
         let points = makePoints(lab)
         VStack(alignment: .leading, spacing: 2) {
             Text(lab.preview?.liftMatched == true ? "Surface pressure, inviscid, lift from the live estimate (−Cp up)" : "Surface pressure, inviscid (−Cp up)")
-                .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
             if points.isEmpty {
                 Rectangle().fill(.quaternary)
             } else {
@@ -1214,7 +1183,7 @@ struct CpPlot: View {
                     .chartYScale(domain: CpSpikes.domain(points.map(\.minusCp)))
                     .chartXScale(domain: CpSpikes.domain(points.map(\.x)))
                     .chartLineStyleScale(domain: ["B", "A"], range: Self.lineStyles)
-                    .chartForegroundStyleScale(range: S37.series)
+                    .chartForegroundStyleScale(range: Snell.series)
                     .chartXAxisLabel("x (mm)")
             }
         }
@@ -1283,15 +1252,15 @@ struct WingInspector: View {
         @Bindable var lab = app.wingLab
         let wing = lab.wing
         ScrollView {
-          VStack(alignment: .leading, spacing: S37.Space.s4) {
+          VStack(alignment: .leading, spacing: Snell.Space.s4) {
             DesignCard()
-            S37Section("Elements") {
+            SnellSection("Elements") {
                 ForEach(Array(wing.elements.enumerated()), id: \.element.id) { i, e in
                     HStack {
                         Text(WingIssue.label(i)).fontWeight(.semibold).frame(width: 50, alignment: .leading)
                         Text(e.airfoil.name).lineLimit(1)
                         Spacer()
-                        if lab.selection == i { Image(systemName: "checkmark").foregroundStyle(S37.C.sageInk) }
+                        if lab.selection == i { Image(systemName: "checkmark").foregroundStyle(Snell.C.sageInk) }
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { lab.selection = i }
@@ -1303,22 +1272,24 @@ struct WingInspector: View {
                 Toggle("Inverted for downforce", isOn: Binding(
                     get: { wing.elements.first?.inverted ?? true },
                     set: { on in lab.edit(on ? "Invert Wing" : "Turn Wing Upright") { w in for k in w.elements.indices { w.elements[k].inverted = on } } }))
-                HStack(spacing: S37.Space.s2) {
+                HStack(spacing: Snell.Space.s2) {
                     Toggle("Snap", isOn: $lab.snap)
                     Toggle("Lock angle", isOn: $lab.lockAngle)
                     Toggle("Lock chord", isOn: $lab.lockChord)
                 }
-                .toggleStyle(S37ToggleButtonStyle())
+                .toggleStyle(SnellToggleButtonStyle())
                 .controlSize(.small)
-                .padding(.vertical, S37.Space.s1)
+                .padding(.vertical, Snell.Space.s1)
             }
 
             if let i = lab.selection, wing.elements.indices.contains(i) {
                 elementSection(lab, i)
             }
 
-            S37Section("Wing", footer: app.car.setup != nil
-                       ? "The car's rules box for the \(wing.rulesFor == .front ? "front" : "rear") wing, from the base car." : nil) {
+            SnellSection("Wing", footer: wing.rulesBox == nil ? "Rules box: the space the wing must fit in, typed as length × height and where it sits."
+                       : app.car.setup != nil && !wing.rulesBoxTyped
+                       ? "The car's rules box for the \(wing.rulesFor == .front ? "front" : "rear") wing, from the base car: it follows where the wing sits on the car. Turn off Use the car's box to type your own. Clearance is yours to set."
+                       : "Box in the wing's plane, as the canvas shows it: x along the flow, y up, in mm. Clearance keeps the wing that far inside each edge.") {
                 NumberField(label: "Minimum gap", unit: "mm", value: mm({ wing.minGap }, { v in lab.edit("Change Minimum Gap") { $0.minGap = v } }))
                 Toggle("Rules box", isOn: Binding(
                     get: { wing.rulesBox != nil },
@@ -1327,17 +1298,42 @@ struct WingInspector: View {
                         lab.edit(on ? "Turn On Rules Box" : "Turn Off Rules Box") { $0.rulesBox = on ? box : nil }
                     }))  // off by default, on a car too
                 if let box = wing.rulesBox {
-                    S37Segmented(options: [(WingPosition.front, "Front wing"), (.rear, "Rear wing")],
+                    let boxLocked = app.car.setup != nil && !wing.rulesBoxTyped
+                    if app.car.setup != nil {
+                        Toggle("Use the car's box", isOn: Binding(
+                            get: { !wing.rulesBoxTyped },
+                            set: { car in
+                                lab.edit(car ? "Use the Car's Rules Box" : "Type the Rules Box") { $0.rulesBoxTyped = !car }
+                                if car { lab.rulesAnchor = nil; app.syncCarRulesBox() }  // back to the car's box where the wing sits
+                            }))
+                            .help("Off, type the box yourself; it stays put when the wing moves on the car")
+                    }
+                    SnellSegmented(options: [(WingPosition.front, "Front wing"), (.rear, "Rear wing")],
                                  selection: Binding(get: { wing.rulesFor }, set: { p in lab.edit("Change Rules Box") { $0.switchRules(to: p) } }))
                         .fixedSize()
-                    NumberField(label: "Box from x", unit: "mm", value: mm({ box.minX }, { v in lab.edit("Change Box from x") { $0.rulesBox?.minX = v } }))
-                        .disabled(app.car.setup != nil)
-                    NumberField(label: "Box to x", unit: "mm", value: mm({ box.maxX }, { v in lab.edit("Change Box to x") { $0.rulesBox?.maxX = v } }))
-                        .disabled(app.car.setup != nil)
-                    NumberField(label: "Box from y", unit: "mm", value: mm({ box.minY }, { v in lab.edit("Change Box from y") { $0.rulesBox?.minY = v } }))
-                        .disabled(app.car.setup != nil)
-                    NumberField(label: "Box to y", unit: "mm", value: mm({ box.maxY }, { v in lab.edit("Change Box to y") { $0.rulesBox?.maxY = v } }))
-                        .disabled(app.car.setup != nil)
+                    // Typed as a size and where it sits: what the rules sheet gives
+                    let size = SnellNumberInput.within(1...10_000, "mm")
+                    NumberField(label: "Box length", unit: "mm", value: mm({ box.length }, { v in lab.edit("Change Box Length") { $0.rulesBox?.length = v } }), check: size)
+                        .help("Along the flow, from the front edge back")
+                        .disabled(boxLocked)
+                    NumberField(label: "Box height", unit: "mm", value: mm({ box.height }, { v in lab.edit("Change Box Height") { $0.rulesBox?.height = v } }), check: size)
+                        .help("From the bottom edge up")
+                        .disabled(boxLocked)
+                    NumberField(label: "Front edge at x", unit: "mm", value: mm({ box.frontX }, { v in lab.edit("Move Box") { $0.rulesBox?.frontX = v } }))
+                        .help("Moves the whole box along the flow; its size stays")
+                        .disabled(boxLocked)
+                    NumberField(label: "Bottom edge at y", unit: "mm", value: mm({ box.bottomY }, { v in lab.edit("Move Box") { $0.rulesBox?.bottomY = v } }))
+                        .help("Moves the whole box up or down; its size stays")
+                        .disabled(boxLocked)
+                    if app.car.setup == nil {
+                        Button("Reset to the \(wing.rulesFor == .front ? "front" : "rear") wing rules") {
+                            let reset = app.rulesBox(for: wing.rulesFor)
+                            lab.edit("Reset Rules Box") { $0.rulesBox = reset }
+                        }
+                        .buttonStyle(SnellButtonStyle())
+                        .controlSize(.small)
+                        .padding(.vertical, Snell.Space.s1)
+                    }
                     // Clearance stays editable on a car: it is the team's margin, not the car's box.
                     NumberField(label: "Clearance front", unit: "mm", value: mm({ wing.rulesClearance.front }, { v in lab.edit("Change Clearance") { $0.rulesClearance.front = max(v, 0) } }))
                         .help("How far the wing must stay inside the box's low-x edge, the one the flow meets first")
@@ -1353,45 +1349,41 @@ struct WingInspector: View {
             carSection
             lapSimSection(lab)
 
-            S37Section("Export", footer: csvFootnote) {
-                HStack(spacing: S37.Space.s3) {
+            SnellSection("Export", footer: csvFootnote) {
+                HStack(spacing: Snell.Space.s3) {
                     Button("Elements as .dat…") { app.exportWingDat() }
                     Button("Points as CSV…") { app.exportWingCSV() }
-                    Picker("CSV for", selection: Binding(
+                    SnellMenu(label: "CSV for", selection: Binding(
                         get: { (AirfoilCSV.Format(rawValue: csvFormatName) ?? .catia).rawValue },
-                        set: { csvFormatName = $0 })) {
-                        ForEach(AirfoilCSV.Format.allCases, id: \.self) { Text($0.rawValue).tag($0.rawValue) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel("CSV for")
+                        set: { csvFormatName = $0 }),
+                        options: AirfoilCSV.Format.allCases.map { ($0.rawValue, $0.rawValue) })
                     Button("Report as PDF…") { app.exportWingReport() }
                 }
-                .buttonStyle(S37ButtonStyle())
+                .buttonStyle(SnellButtonStyle())
                 .controlSize(.small)
-                .padding(.vertical, S37.Space.s1)
+                .padding(.vertical, Snell.Space.s1)
             }
 
             DisclosureGroup("How it's calculated") {
-                VStack(alignment: .leading, spacing: S37.Space.s3) {
+                VStack(alignment: .leading, spacing: Snell.Space.s3) {
                     Text("Flow is shared by every solver. Ncrit 9 is a clean wind tunnel; lower (4 to 6) for the turbulent air behind a car, which trips the boundary layer sooner. The ground moves with the flow, as on track or a rolling road: an image wing in the quick solvers, a slip wall in RANS. Over a ground a RANS angle sweep meshes each angle again, so it takes longer.")
                     Text("ClA = −Cl × span × total chord × 3D factor (positive for downforce). Estimated, the factor is lifting-line theory on the aspect ratio raised by the endplates (Hoerner), AR_eff / (AR_eff + 2), and CdA gains induced drag CL² / (π AR_eff): a first number for a finite wing, not a 3D solution. The Lap Sim numbers use converged CFD if there is one, else the quick estimate, else the inviscid preview (optimistic) with the Cd typed in.")
                     Text("Optimise runs the study for hand-picked variables (Design runs the whole chain). Wings that break the minimum gap or the rules box are never run; trials that fail or don't converge are recorded as failed and the study carries on. Stopping is safe: Resume picks up where it left off.")
                     Text("The rules box limits come from data/rules/fs2027_aero.json (FS and FSUK). Without a base car the wing sits in its own plane and the box is wherever you put it.")
                 }
-                .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkSecondary)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, S37.Space.s2)
+                .padding(.top, Snell.Space.s2)
             }
             .font(.system(size: 14, weight: .semibold))
           }
-          .padding(S37.Space.s3)
+          .padding(Snell.Space.s3)
         }
     }
 
     @ViewBuilder private func elementSection(_ lab: WingLabModel, _ i: Int) -> some View {
         let e = lab.wing.elements[i]
-        S37Section("\(WingIssue.label(i)): \(e.airfoil.name)",
+        SnellSection("\(WingIssue.label(i)): \(e.airfoil.name)",
                    footer: i > 0 ? "Gap: from the trailing edge in front to this surface. Overlap: positive when this leading edge is ahead of that trailing edge." : nil) {
             NumberField(label: "Chord", unit: "mm", digits: 1, value: mm({ e.chord }, { v in lab.edit("Change Chord") { $0.elements[i].chord = max(v, 0.005) } }))
             NumberField(label: "Angle of attack", unit: "°", value: Binding(get: { e.angle }, set: { v in lab.edit("Change Angle of Attack") { $0.elements[i].angle = v } }))
@@ -1404,13 +1396,13 @@ struct WingInspector: View {
             if let r = lab.preview, r.inviscidCl.indices.contains(i) {
                 LabeledContent("Cl (inviscid)", value: String(format: "%.3f", lab.wing.shownCl(r.inviscidCl[i])))
             }
-            HStack(spacing: S37.Space.s3) {
+            HStack(spacing: Snell.Space.s3) {
                 Button("Duplicate \(WingIssue.label(i))") { lab.duplicate(i) }
                 Button("Remove \(WingIssue.label(i))", role: .destructive) { lab.remove(i) }
             }
-            .buttonStyle(S37ButtonStyle())
+            .buttonStyle(SnellButtonStyle())
             .controlSize(.small)
-            .padding(.vertical, S37.Space.s1)
+            .padding(.vertical, Snell.Space.s1)
         }
     }
 
@@ -1420,13 +1412,13 @@ struct WingInspector: View {
 
     @ViewBuilder private func flowSection(_ lab: WingLabModel) -> some View {
         let wing = lab.wing
-        S37Section("Flow", footer: "Ncrit 9 is a clean tunnel; 4 to 6 for the air behind a car.") {
+        SnellSection("Flow", footer: "Ncrit 9 is a clean tunnel; 4 to 6 for the air behind a car.") {
             NumberField(label: "Wing angle to the flow", unit: "°", value: Binding(
                 get: { wing.alpha }, set: { v in lab.edit { $0.alpha = v } }))
             NumberField(label: "Speed", unit: "m/s", value: Binding(get: { wing.speed }, set: { v in lab.edit("Change Speed") { $0.speed = v } }),
-                        check: S37NumberInput.within(1...150, "m/s"))
+                        check: SnellNumberInput.within(1...150, "m/s"))
             NumberField(label: "Air density", unit: "kg/m³", value: Binding(get: { wing.rho }, set: { v in lab.edit("Change Air Density") { $0.rho = v } }),
-                        check: S37NumberInput.within(0.3...2, "kg/m³"))
+                        check: SnellNumberInput.within(0.3...2, "kg/m³"))
             // Shown in 10⁻⁵ Pa s (air is about 1.8); a value typed in Pa s (1.81e-5) is taken as it is.
             NumberField(label: "Viscosity", unit: "×10⁻⁵ Pa s", value: Binding(
                 get: { wing.mu * 1e5 }, set: { v in lab.edit("Change Viscosity") { $0.mu = Self.viscosity(typed: v) } }),
@@ -1447,12 +1439,10 @@ struct WingInspector: View {
     }
 
     @ViewBuilder private func solversSection(_ lab: WingLabModel) -> some View {
-        S37Section("Solvers") {
+        SnellSection("Solvers") {
             FittingPicker(title: "Solver", options: WingLabModel.Solver.allCases.map { ($0, "\($0.rawValue) · \($0.accuracy)") },
-                          selection: Binding(get: { lab.solver }, set: { lab.solver = $0 })) {
-                ForEach(WingLabModel.Solver.allCases) { Text("\($0.rawValue) · \($0.accuracy)").tag($0) }
-            }
-            Text(lab.solver.purpose).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                          selection: Binding(get: { lab.solver }, set: { lab.solver = $0 }))
+            Text(lab.solver.purpose).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
             switch lab.solver {
             case .live:
                 previewControls(lab)
@@ -1473,7 +1463,7 @@ struct WingInspector: View {
             Button("Polar of \(WingIssue.label(i)) (\(lab.wing.elements[i].airfoil.name))") { app.runWingPolar() }
                 .disabled(lab.polarJob.map { !$0.status.isFinished } ?? false)
         } else {
-            Text("Select an element.").foregroundStyle(S37.C.inkSecondary)
+            Text("Select an element.").foregroundStyle(Snell.C.inkSecondary)
         }
         if let job = lab.polarJob, !job.status.isFinished || job.status == .failed {
             JobInlineStatus(job: job)
@@ -1481,51 +1471,50 @@ struct WingInspector: View {
     }
 
     @ViewBuilder private func ransControls(_ lab: WingLabModel) -> some View {
-        Picker("Model", selection: Binding(get: { lab.turbulenceModel }, set: { lab.turbulenceModel = $0 })) {
-            ForEach(WingLabModel.TurbulenceModel.allCases) { Text("\($0.title) · \($0.accuracy)").tag($0) }
+        SnellRow("Model") {
+            SnellMenu(label: "Model", selection: Binding(get: { lab.turbulenceModel }, set: { lab.turbulenceModel = $0 }),
+                      options: WingLabModel.TurbulenceModel.allCases.map { ($0, "\($0.title) · \($0.accuracy)") })
         }
-        Text(lab.turbulenceModel.purpose).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+        Text(lab.turbulenceModel.purpose).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         Button { modelHelp.toggle() } label: { Label("More", systemImage: "questionmark.circle") }
             .popover(isPresented: $modelHelp, arrowEdge: .trailing) { ModelHelpView() }
-        Picker("Mesh", selection: Binding(get: { lab.meshLevel }, set: { lab.meshLevel = $0 })) {
-            Text("Quick · Rough").tag("quick")
-            Text("Coarse · Fair").tag("coarse")
-            Text("Medium · Good").tag("medium")
-            Text("Fine · Best").tag("fine")
+        SnellRow("Mesh") {
+            SnellMenu(label: "Mesh", selection: Binding(get: { lab.meshLevel }, set: { lab.meshLevel = $0 }),
+                      options: [("quick", "Quick · Rough"), ("coarse", "Coarse · Fair"), ("medium", "Medium · Good"), ("fine", "Fine · Best")])
         }
         Toggle("Laminar zones from the quick viscous solver", isOn: Binding(get: { lab.predictTransition }, set: { lab.predictTransition = $0 }))
         Text("Laminar zones get a finer, flow-aligned wall mesh.")
-            .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         if lab.turbulenceModel != .sa {
             NumberField(label: "Turbulence intensity", unit: "%", value: Binding(get: { lab.turbulenceIntensity }, set: { lab.turbulenceIntensity = max($0, 0.01) }))
         }
         if lab.turbulenceModel == .sstLM {
             Toggle("Check it fully turbulent too", isOn: Binding(get: { lab.bracket }, set: { lab.bracket = $0 }))
             Text("Runs the wing again with SST, as car CFD usually does, and says when the two disagree. About half again the time.")
-                .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         }
         Toggle("As on the car (3D)", isOn: Binding(get: { lab.onCar }, set: { lab.onCar = $0 }))
             .disabled(lab.wing.endplateHeight == nil)
         Text(lab.wing.endplateHeight == nil
              ? "Runs the 2D section at its full angle. Set the span and endplate height (Use in the Lap Sim) to run it at the angle the flow meets it on the car."
              : "The section at the angle the flow meets it on the car: started where the quick estimate puts the wing's induced angle (lifting line on span and endplates, less over a ground), then turned by RANS's own lift until it settles, usually in one to three runs. No car upwash, wheel wake or endplate vortex.")
-            .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         if lab.wing.rulesFor == .front && lab.wing.rideHeight == nil {
             Label("Free air: on the car a front wing runs over the ground. Set a ride height (Flow) to compare with a car CFD.",
                   systemImage: "exclamationmark.triangle")
-                .font(.system(size: 12)).foregroundStyle(S37.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
         }
         let haveSU2 = app.settings.su2Executable != nil
         if !haveSU2 { su2Install(lab) }
         ransSweepControls(lab)
         Button("Run CFD") { app.runCFD() }
-            .buttonStyle(S37ButtonStyle(kind: .prominent))
+            .buttonStyle(SnellButtonStyle(kind: .prominent))
             .disabled(!haveSU2 || lab.wing.elements.isEmpty || !lab.wing.issues.filter { $0.kind != .outsideRules }.isEmpty
                       || [lab.ransJob, lab.sweepJob].contains { $0.map { !$0.status.isFinished } ?? false })
         if lab.wing.elements.isEmpty {
-            Text("Add an element first: drag an airfoil onto the canvas.").font(.caption).foregroundStyle(S37.C.inkSecondary)
+            Text("Add an element first: drag an airfoil onto the canvas.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
         } else if !lab.wing.issues.filter({ $0.kind != .outsideRules }).isEmpty {
-            Text("Fix the overlapping or touching elements first.").font(.caption).foregroundStyle(S37.C.clayInk)
+            Text("Fix the overlapping or touching elements first.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
         }
         let needsSU2 = lab.ransJob.map { $0.status == .failed && ($0.message ?? "").contains("SU2 is not installed") } ?? false
         if let job = lab.ransJob, !job.status.isFinished || job.status == .failed {
@@ -1535,7 +1524,7 @@ struct WingInspector: View {
             JobInlineStatus(job: job)
         }
         if needsSU2 && haveSU2 {
-            Text("SU2 is installed now: run it again.").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+            Text("SU2 is installed now: run it again.").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
         }
         if haveSU2, let job = lab.su2Job {
             JobInlineStatus(job: job)
@@ -1548,13 +1537,13 @@ struct WingInspector: View {
             lab.toggleVariable(kind, of: i)
             if kind == .airfoil, lab.shortlists[i] == nil { app.findShortlists() }
         })) { EmptyView() }
-            .toggleStyle(.checkbox).labelsHidden()
+            .toggleStyle(SnellCheckStyle()).labelsHidden()
             .help("\(WingIssue.label(i)): search its \(kind.title.lowercased())")
     }
 
     @ViewBuilder private func optimiseSection(_ lab: WingLabModel) -> some View {
         let running = lab.optimiseJob.map { !$0.status.isFinished } ?? false
-        S37Section("Optimise") {
+        SnellSection("Optimise") {
             variablesGrid(lab, running: running)
             studyControls(lab, running: running)
         }
@@ -1563,7 +1552,7 @@ struct WingInspector: View {
     /// What to search: a row per element, a column per variable.
     @ViewBuilder private func variablesGrid(_ lab: WingLabModel, running: Bool) -> some View {
         HStack {
-            Text("Search").font(.caption).bold()
+            Text("Search").font(.system(size: 12, weight: .medium)).bold()
             Spacer()
             Menu("Preset") {
                 ForEach(WingLabModel.Preset.allCases) { preset in
@@ -1575,20 +1564,20 @@ struct WingInspector: View {
                 Divider()
                 Button("Clear") { lab.optimise.variables = [] }
             }
-            .menuStyle(.borderlessButton).fixedSize()
+            .snellMenuStyle()
         }
         .disabled(running)
         let kinds = WingLabModel.DesignVariable.Kind.grid
         Grid(alignment: .center, horizontalSpacing: 4, verticalSpacing: 4) {
             GridRow {
                 Text("")
-                ForEach(kinds, id: \.self) { Text($0.title).font(.caption2).foregroundStyle(S37.C.inkSecondary).lineLimit(1).minimumScaleFactor(0.7) }
+                ForEach(kinds, id: \.self) { Text($0.title).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).lineLimit(1).minimumScaleFactor(0.7) }
             }
             ForEach(Array(lab.wing.elements.indices), id: \.self) { i in
                 GridRow {
-                    Text(WingIssue.label(i)).font(.caption).gridColumnAlignment(.leading)
+                    Text(WingIssue.label(i)).font(.system(size: 12, weight: .medium)).gridColumnAlignment(.leading)
                     ForEach(kinds, id: \.self) { kind in
-                        if kind.applies(to: i) { variableBox(lab, kind, i) } else { Text("–").foregroundStyle(.tertiary) }
+                        if kind.applies(to: i) { variableBox(lab, kind, i) } else { Text("–").foregroundStyle(.white.opacity(0.5)) }
                     }
                 }
             }
@@ -1596,7 +1585,7 @@ struct WingInspector: View {
         .disabled(running)
         if lab.wing.rideHeight != nil {
             Toggle("Ride height", isOn: Binding(get: { lab.variable(.height, of: 0) != nil }, set: { _ in lab.toggleVariable(.height, of: 0) }))
-                .toggleStyle(.checkbox).disabled(running)
+                .toggleStyle(SnellCheckStyle()).disabled(running)
         }
         let sections = lab.optimise.variables.filter { $0.kind == .airfoil }
         if !sections.isEmpty {
@@ -1604,11 +1593,11 @@ struct WingInspector: View {
                 ForEach(sections) { v in
                     let names = (v.choices ?? []).map { lab.airfoil($0)?.name ?? $0 }
                     Text("\(WingIssue.label(v.element)): " + (names.count > 1 ? names.joined(separator: ", ") : "finding sections…"))
-                        .font(.caption2).foregroundStyle(S37.C.inkSecondary).lineLimit(2)
+                        .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).lineLimit(2)
                 }
                 HStack {
                     Button("Find Sections Again") { app.findShortlists() }
-                        .buttonStyle(.link).font(.caption)
+                        .buttonStyle(SnellButtonStyle(kind: .plain)).font(.system(size: 12, weight: .medium))
                         .disabled(lab.shortlistJob.map { !$0.status.isFinished } ?? false)
                         .help("Rank the library again at each element's Reynolds number (after changing chords or speed)")
                     if let job = lab.shortlistJob, !job.status.isFinished { ProgressView().controlSize(.small) }
@@ -1618,8 +1607,9 @@ struct WingInspector: View {
     }
 
     @ViewBuilder private func studyControls(_ lab: WingLabModel, running: Bool) -> some View {
-        Picker("Objective", selection: Binding(get: { lab.optimise.objective }, set: { lab.optimise.objective = $0 })) {
-            ForEach(WingLabModel.Objective.allCases) { Text($0.title).tag($0) }
+        SnellRow("Objective") {
+            SnellMenu(label: "Objective", selection: Binding(get: { lab.optimise.objective }, set: { lab.optimise.objective = $0 }),
+                      options: WingLabModel.Objective.allCases.map { ($0, $0.title) })
         }
         .disabled(running)
         if lab.optimise.objective == .maxClCdCap {
@@ -1630,22 +1620,22 @@ struct WingInspector: View {
         }
         if lab.optimise.objective == .minLapTime {
             Text("Each trial is a lap of \(app.lapSim.track.kind.title) in car A with this wing, using Use in the Lap Sim's 3D settings.")
-                .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         }
-        Picker("Each trial", selection: Binding(get: { lab.optimise.solver }, set: { lab.optimise.solver = $0 })) {
-            Text("Estimate (tenths of a second)").tag("estimate")
-            Text("RANS CFD (minutes)").tag("rans")
+        SnellRow("Each trial") {
+            SnellMenu(label: "Each trial", selection: Binding(get: { lab.optimise.solver }, set: { lab.optimise.solver = $0 }),
+                      options: [("estimate", "Estimate (tenths of a second)"), ("rans", "RANS CFD (minutes)")])
         }
         .disabled(running)
         HStack {
             let trials = Binding(get: { lab.optimise.trials }, set: { lab.optimise.trials = min(max($0, 2), 2000) })
             Text("Trials:")
-            S37NumberInput(label: "Trials", value: Binding(get: { Double(trials.wrappedValue) }, set: { trials.wrappedValue = Int($0.rounded()) }),
+            SnellNumberInput(label: "Trials", value: Binding(get: { Double(trials.wrappedValue) }, set: { trials.wrappedValue = Int($0.rounded()) }),
                            digits: 0, width: 60)
             Stepper("Trials", value: trials, in: 2...2000, step: 10).labelsHidden()
             if lab.optimise.trials != lab.optimise.suggestedTrials {
                 Button("Use \(lab.optimise.suggestedTrials)") { lab.optimise.trials = lab.optimise.suggestedTrials }
-                    .buttonStyle(.link).font(.caption)
+                    .buttonStyle(SnellButtonStyle(kind: .plain)).font(.system(size: 12, weight: .medium))
                     .help("About 25 quick-estimate trials a variable (\(lab.optimise.variables.count) ticked)")
             }
         }
@@ -1656,43 +1646,43 @@ struct WingInspector: View {
                 .disabled(running)
             if lab.optimise.checkBest > 1 {
                 Toggle("Stop at the first design RANS confirms", isOn: Binding(get: { lab.optimise.untilPass }, set: { lab.optimise.untilPass = $0 }))
-                    .toggleStyle(.checkbox).font(.caption)
+                    .toggleStyle(SnellSwitchStyle())
             }
         }
         Toggle("Put the best on the canvas when done", isOn: Binding(get: { lab.optimise.loadBest }, set: { lab.optimise.loadBest = $0 }))
-            .toggleStyle(.checkbox).font(.caption)
+            .toggleStyle(SnellSwitchStyle())
         DisclosureGroup("Advanced") {
             ForEach(lab.optimise.variables.filter { $0.kind != .airfoil }) { v in
                 HStack {
-                    Text("\(WingIssue.label(v.element)) \(v.kind.title.lowercased())").font(.caption).frame(width: 96, alignment: .leading)
-                    S37NumberInput(label: "from", value: Binding(get: { v.low }, set: { lab.setBounds(of: v.id, low: $0) }),
+                    Text("\(WingIssue.label(v.element)) \(v.kind.title.lowercased())").font(.system(size: 12, weight: .medium)).frame(width: 96, alignment: .leading)
+                    SnellNumberInput(label: "from", value: Binding(get: { v.low }, set: { lab.setBounds(of: v.id, low: $0) }),
                                    digits: 2, width: 70)
-                    Text("to").foregroundStyle(S37.C.inkSecondary)
-                    S37NumberInput(label: "to", value: Binding(get: { v.high }, set: { lab.setBounds(of: v.id, high: $0) }),
+                    Text("to").foregroundStyle(Snell.C.inkSecondary)
+                    SnellNumberInput(label: "to", value: Binding(get: { v.high }, set: { lab.setBounds(of: v.id, high: $0) }),
                                    digits: 2, width: 70)
-                    Text(v.unit).foregroundStyle(S37.C.inkSecondary).font(.caption).frame(width: 64, alignment: .leading)
+                    Text(v.unit).foregroundStyle(Snell.C.inkSecondary).font(.system(size: 12, weight: .medium)).frame(width: 64, alignment: .leading)
                 }
                 .disabled(running)
             }
-            Picker("Sampler", selection: Binding(get: { lab.optimise.sampler }, set: { lab.optimise.sampler = $0 })) {
-                Text("TPE (default)").tag("tpe")
-                Text("CMA-ES").tag("cmaes")
+            SnellRow("Sampler") {
+                SnellMenu(label: "Sampler", selection: Binding(get: { lab.optimise.sampler }, set: { lab.optimise.sampler = $0 }),
+                          options: [("tpe", "TPE (default)"), ("cmaes", "CMA-ES")])
             }
             .disabled(running)
             Text("CMA-ES samples section choices at random.")
-                .font(.caption2).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         }
         Text(lab.optimise.solver == "estimate"
              ? "Each trial is a quick estimate, a few tenths of a second; separating wings are steered away from." + (lab.optimise.checkBest > 0 ? " RANS checks run on the model and mesh under Solvers, 2 to 5 minutes each on 4 cores." : "")
              : "\(app.settings.parallelTrials) trials at a time on \(app.settings.coresPerJob) cores each (Settings), each one RANS run with the model and mesh under Solvers.")
-            .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         if let problem = lab.optimiseProblem {
-            Text(problem).font(.caption).foregroundStyle(S37.C.clayInk)
+            Text(problem).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
         }
         if lab.optimise.needsSU2 && app.settings.su2Executable == nil {
-            Text("RANS needs SU2: install it under Solvers, RANS CFD.").font(.caption).foregroundStyle(S37.C.clayInk)
+            Text("RANS needs SU2: install it under Solvers, RANS CFD.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
         } else if lab.optimise.solver == "estimate" && lab.optimise.checkBest > 0 && app.settings.su2Executable == nil {
-            Text("No SU2: no RANS check, so the best is the estimate's, unconfirmed.").font(.caption).foregroundStyle(S37.C.clayInk)
+            Text("No SU2: no RANS check, so the best is the estimate's, unconfirmed.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
         }
         LabeledContent("Study name") {
             TextField("name", text: Binding(get: { lab.optimise.studyName }, set: { lab.optimise.studyName = $0 }))
@@ -1705,7 +1695,7 @@ struct WingInspector: View {
         HStack {
             let resume = lab.study.map { $0.study == WingLabModel.studyFile(project: app.workFolder, name: lab.optimise.studyName).deletingPathExtension().lastPathComponent } ?? false
             Button(resume ? "Resume Study" : "Start Study") { app.runWingOptimise() }
-                .buttonStyle(S37ButtonStyle(kind: .prominent))
+                .buttonStyle(SnellButtonStyle(kind: .prominent))
                 .disabled(running || lab.optimiseProblem != nil
                           || (lab.optimise.needsSU2 && app.settings.su2Executable == nil))
         }
@@ -1717,11 +1707,11 @@ struct WingInspector: View {
         NumberField(label: "To", unit: "°", value: Binding(get: { lab.estimateTo }, set: { lab.estimateTo = $0; app.scheduleLiveEstimate() }))
         NumberField(label: "Step", unit: "°", value: Binding(get: { lab.estimateStep }, set: { lab.estimateStep = max($0, 0.25); app.scheduleLiveEstimate() }))
         Text("Wing angles \(lab.estimateAngles.first.map { String(format: "%g", $0) } ?? "")° to \(lab.estimateAngles.last.map { String(format: "%g", $0) } ?? "")°, \(lab.estimateAngles.count) of them, and the wing's own.")
-            .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
         if let status = lab.liveStatus {
-            Text(status).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+            Text(status).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
         } else if !lab.wing.issues.allSatisfy({ $0.kind == .outsideRules }) {
-            Text("Viscous part paused: elements overlap or are too close").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+            Text("Viscous part paused: elements overlap or are too close").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
         }
     }
 
@@ -1729,24 +1719,21 @@ struct WingInspector: View {
         Toggle("Vary the angle", isOn: Binding(get: { lab.sweepOn }, set: { lab.sweepOn = $0 }))
             .help(lab.wing.rideHeight != nil ? "Over a ground each angle is meshed again and solved from rest: slower than in free air" : "")
         if lab.sweepOn {
-            FittingPicker(title: "Sweep", options: [(false, "Quick scan"), (true, "Full polar")], selection: Binding(get: { lab.sweepRising }, set: { lab.sweepRising = $0 })) {
-                Text("Quick scan").tag(false)
-                Text("Full polar").tag(true)
-            }
+            FittingPicker(title: "Sweep", options: [(false, "Quick scan"), (true, "Full polar")], selection: Binding(get: { lab.sweepRising }, set: { lab.sweepRising = $0 }))
             NumberField(label: "From", unit: "°", value: Binding(get: { lab.sweepFrom }, set: { lab.sweepFrom = $0 }))
             NumberField(label: "To", unit: "°", value: Binding(get: { lab.sweepTo }, set: { lab.sweepTo = $0 }))
             NumberField(label: "Step", unit: "°", value: Binding(get: { lab.sweepStep }, set: { lab.sweepStep = max($0, 0.5) }))
             Text("\(lab.sweepAngles.map { String(format: "%g°", $0) }.joined(separator: ", ")). " + (lab.sweepRising
                  ? "\(lab.meshLevel.capitalized) mesh, each angle from the one below. Several minutes an angle."
                  : "Quick mesh, at most 5 minutes; angles that don't fit are skipped and listed."))
-                .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     @ViewBuilder private func su2Install(_ lab: WingLabModel) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Builds SU2 once, 10 to 20 minutes. Needs xcode-select --install; brew install open-mpi first for several cores.")
-                .font(.caption).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12, weight: .medium)).fixedSize(horizontal: false, vertical: true)
             Button("Install SU2") { app.installSU2() }
                 .disabled(lab.su2Job.map { !$0.status.isFinished } ?? false)
             if let job = lab.su2Job { JobInlineStatus(job: job) }
@@ -1756,16 +1743,16 @@ struct WingInspector: View {
     /// The preview runs on every change, so its controls are its numbers.
     @ViewBuilder private func previewControls(_ lab: WingLabModel) -> some View {
         if let r = lab.preview {
-            Text("Panel method (inviscid): how the load splits").font(.caption).bold()
+            Text("Panel method (inviscid): how the load splits").font(.system(size: 12, weight: .medium)).bold()
             ForEach(Array(r.inviscidCl.enumerated()), id: \.offset) { i, cl in
                 LabeledContent(WingIssue.label(i), value: String(format: "Cl %.3f", lab.wing.shownCl(cl)))
             }
             LabeledContent("Total, inviscid", value: String(format: "Cl %.3f   Cm %.3f", lab.wing.shownCl(r.inviscidCl.reduce(0, +)),
                                                              r.inviscidCm.reduce(0, +)))
             Text(String(format: "On the total chord, %.0f mm. Solved in %.0f ms.", lab.wing.refChord * 1000, lab.previewMilliseconds))
-                .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
         } else {
-            Text(lab.previewError ?? "Add an element.").foregroundStyle(S37.C.inkSecondary)
+            Text(lab.previewError ?? "Add an element.").foregroundStyle(Snell.C.inkSecondary)
         }
     }
 
@@ -1782,7 +1769,7 @@ struct WingInspector: View {
     }
 
     @ViewBuilder private var carSection: some View {
-        S37Section("Car", footer: "The wing being edited takes its end of the selected combination.") {
+        SnellSection("Car", footer: "The wing being edited takes its end of the selected combination.") {
             BaseCarPane(embedded: true)
             if app.car.setup != nil {
                 SectionPane(embedded: true)
@@ -1800,7 +1787,7 @@ struct WingInspector: View {
         let cl = best?.cl ?? 0
         let cd = best?.cd ?? lab.cdEstimate
         let add = wing.carContribution(cl: cl, cd: cd)
-        S37Section("Use in the Lap Sim") {
+        SnellSection("Use in the Lap Sim") {
             NumberField(label: "Span", unit: "mm", value: mm({ wing.span }, { v in lab.edit("Change Span") { $0.span = max(v, 0.01) } }))
             Toggle("Estimate 3D from span and endplates", isOn: Binding(
                 get: { wing.endplateHeight != nil }, set: { on in lab.edit { $0.endplateHeight = on ? 0.25 : nil } }))
@@ -1839,9 +1826,9 @@ struct WingInspector: View {
                     Button("New car \(LapSimSetup.labels[cars.count]): car A with this wing") { send(cl, cd, into: nil) }
                 }
             }
-            .fixedSize()
+            .snellMenuStyle()
             .disabled(from == nil && lab.preview == nil)
-            if let note = sentNote { Text(note).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary) }
+            if let note = sentNote { Text(note).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary) }
         }
     }
 }
@@ -1902,12 +1889,12 @@ struct StudyResults: View {
         } else if let job = lab.optimiseJob, !job.status.isFinished {
             VStack {
                 ProgressView(value: job.progress, total: 100)
-                Text(job.progressMessage).font(.caption)
+                Text(job.progressMessage).font(.system(size: 12, weight: .medium))
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            Text("Set up a study under Optimise and start it.").foregroundStyle(S37.C.inkSecondary)
+            Text("Set up a study under Optimise and start it.").foregroundStyle(Snell.C.inkSecondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -1916,18 +1903,18 @@ struct StudyResults: View {
         if let checks = s.checks, !checks.isEmpty { checkTable(s, checks, lab) }
         HStack(alignment: .firstTextBaseline) {
             Text("\(s.study): \(s.objectiveName)").bold()
-            Text(s.solver == "estimate" ? "estimates" : "RANS").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+            Text(s.solver == "estimate" ? "estimates" : "RANS").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
             Text("\(s.complete + s.failed) of \(s.target) run · \(s.failed) failed · \((s.invalid ?? 0)) invalid wings skipped")
-                .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
             Spacer()
             if let b = s.bestTrial, let v = b.value {
-                Text(String(format: "best: trial %ld, %.4g", b.number, v)).font(.caption.monospacedDigit())
+                Text(String(format: "best: trial %ld, %.4g", b.number, v)).font(.system(size: 12, weight: .medium).monospacedDigit())
                 if !s.isConfirmed(b.number) {
-                    Text("unconfirmed").font(.caption).foregroundStyle(S37.C.clayInk)
+                    Text("unconfirmed").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                         .help("The estimate's alone: no RANS run has held it. Its picks sit near its separation lines, where RANS has separated half of them.")
                 }
-                Button("Load Best") { lab.load(trial: b) }.font(.caption)
-                Button("Compare Start and Best") { app.compareStartAndBest() }.font(.caption)
+                Button("Load Best") { lab.load(trial: b) }.font(.system(size: 12, weight: .medium))
+                Button("Compare Start and Best") { app.compareStartAndBest() }.font(.system(size: 12, weight: .medium))
                     .help("Start as A (dashed), best as B, so every chart shows what the study changed")
             }
         }
@@ -1938,7 +1925,7 @@ struct StudyResults: View {
     @ViewBuilder private func timeLapse(_ lab: WingLabModel) -> some View {
         let count = lab.replayOrder.count
         HStack(spacing: 8) {
-            Text("Time-lapse").font(.caption).bold()
+            Text("Time-lapse").font(.system(size: 12, weight: .medium)).bold()
             Button {
                 if lab.replayPlaying { lab.pauseReplay() } else { lab.playReplay() }
             } label: {
@@ -1951,19 +1938,14 @@ struct StudyResults: View {
                    in: 0...Double(max(count - 1, 1)))
                 .disabled(count < 2)
                 .frame(minWidth: 120)
-            Picker("Speed", selection: Binding(get: { lab.replaySpeed }, set: { lab.replaySpeed = $0 })) {
-                Text("2/s").tag(2.0)
-                Text("8/s").tag(8.0)
-                Text("30/s").tag(30.0)
-            }
-            .labelsHidden()
-            .fixedSize()
+            SnellMenu(label: "Speed", selection: Binding(get: { lab.replaySpeed }, set: { lab.replaySpeed = $0 }),
+                      options: [(2.0, "2/s"), (8.0, "8/s"), (30.0, "30/s")])
             if lab.replayIndex != nil {
                 Button("Stop") { lab.stopReplay() }
                     .help("Back to the wing as drawn")
             }
         }
-        .font(.caption)
+        .font(.system(size: 12, weight: .medium))
         .controlSize(.small)
     }
 
@@ -1971,17 +1953,17 @@ struct StudyResults: View {
     @ViewBuilder private func checkTable(_ s: WingStudy, _ checks: [WingStudy.Check], _ lab: WingLabModel) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("Checked with RANS").font(.caption).bold()
+                Text("Checked with RANS").font(.system(size: 12, weight: .medium)).bold()
                 if let b = s.bestCheck, let t = s.trials.first(where: { $0.number == b.number }) {
-                    Text("RANS's pick: trial \(b.number)").font(.caption)
-                    Button("Load It") { lab.load(trial: t) }.font(.caption)
+                    Text("RANS's pick: trial \(b.number)").font(.system(size: 12, weight: .medium))
+                    Button("Load It") { lab.load(trial: t) }.font(.system(size: 12, weight: .medium))
                 }
             }
             if let a = s.anchor {
                 Text(a.converged == true
                      ? String(format: "Ranked after calibrating on a RANS run of the starting wing: lift ×%.2f, drag ×%.2f of the estimate's.", a.clScale ?? 1, a.cdScale ?? 1)
                      : "The calibration run of the starting wing did not settle, so the ranking is the estimate's own.")
-                    .font(.caption2).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
             }
             Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 1) {
                 GridRow {
@@ -1998,13 +1980,13 @@ struct StudyResults: View {
                         Text(c.value.map { String(format: "%.4g", $0) } ?? "–")
                         let note = c.value == nil ? (c.reason ?? "failed") : (c.feasible == false ? "over limit" : "")
                         Text(note)
-                            .foregroundStyle(S37.C.inkSecondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                            .foregroundStyle(Snell.C.inkSecondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                             .help(note)
                             .textSelection(.enabled)
                     }
                 }
             }
-            .font(.caption.monospacedDigit())
+            .font(.system(size: 12, weight: .medium).monospacedDigit())
         }
         .padding(.bottom, 4)
     }
@@ -2043,7 +2025,7 @@ struct StudyResults: View {
         Table(rows(s).sorted(using: order), selection: $selection, sortOrder: $order) {
             TableColumn("#", value: \.number) { Text("\($0.number)").monospacedDigit() }.width(32)
             TableColumn("State", value: \.state) { r in
-                Text(r.state).foregroundStyle(r.state == "complete" ? Color.primary : r.state == "fail" ? S37.C.critical : Color.secondary)
+                Text(r.state).foregroundStyle(r.state == "complete" ? Color.primary : r.state == "fail" ? Snell.C.critical : Color.white.opacity(0.6))
                     .help(r.note)
             }
             .width(70)
@@ -2052,7 +2034,7 @@ struct StudyResults: View {
             TableColumn("L/D", value: \.ld) { Text(fmt($0.ld, "%.1f")).monospacedDigit() }.width(44)
             TableColumn("Score", value: \.value) { Text(fmt($0.value, "%.4g")).monospacedDigit() }.width(54)
             TableColumn("Design", value: \.design) { r in
-                Text(r.design.isEmpty ? r.note : r.design).font(.caption)
+                Text(r.design.isEmpty ? r.note : r.design).font(.system(size: 12, weight: .medium))
                     .help(r.note.isEmpty ? r.design : r.design + "\n" + r.note)
             }
             .width(min: 120)  // fills what is left: an ideal width made the table scroll sideways
@@ -2064,7 +2046,7 @@ struct StudyResults: View {
 
     @ViewBuilder private func charts(_ s: WingStudy, _ lab: WingLabModel) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            S37Segmented(options: ChartKind.allCases.map { ($0, $0.rawValue) }, selection: $chart).fixedSize()
+            SnellSegmented(options: ChartKind.allCases.map { ($0, $0.rawValue) }, selection: $chart).fixedSize()
             switch chart {
             case .progress: bestSoFar(s, lab)
             case .front: scatter(s, lab)
@@ -2078,11 +2060,11 @@ struct StudyResults: View {
         if let est = lab.estimate, let here = est.row(nearest: lab.wing.alpha) {
             VStack(alignment: .leading, spacing: 2) {
                 Text((lab.selectedTrial.map { "Trial \($0)" } ?? "The wing on the canvas") + ", live estimate over the wing angle")
-                    .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                    .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                 PolarCharts(points: est.rows.map { .init(alpha: $0.alpha, cl: lab.wing.shownCl($0.cl), cd: $0.cd, good: $0.trusted) }, mark: here.alpha)
             }
         } else {
-            Text("Pick a trial in the table: its polars come from the live estimate.").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+            Text("Pick a trial in the table: its polars come from the live estimate.").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
         }
     }
 
@@ -2093,13 +2075,13 @@ struct StudyResults: View {
         let all = s.results.filter { $0.number <= upTo }
         Chart {
             ForEach(all) { t in
-                PointMark(x: .value("Trial", t.number), y: .value("Score", t.value ?? 0)).symbolSize(12).foregroundStyle(.gray)
+                PointMark(x: .value("Trial", t.number), y: .value("Score", t.value ?? 0)).symbolSize(12).foregroundStyle(.white.opacity(0.4))
             }
             ForEach(Array(best.enumerated()), id: \.offset) { _, b in
                 LineMark(x: .value("Trial", b.trial), y: .value("Score", b.value)).interpolationMethod(.stepEnd)
             }
             if let t = lab.replayTrial {
-                RuleMark(x: .value("Trial", t.number)).foregroundStyle(S37.C.chart5.opacity(0.7))
+                RuleMark(x: .value("Trial", t.number)).foregroundStyle(Snell.C.chart5.opacity(0.7))
             }
         }
         .chartXScale(domain: 0...max(s.trials.last?.number ?? 1, 1))
@@ -2116,12 +2098,12 @@ struct StudyResults: View {
             ForEach(ran) { t in
                 PointMark(x: .value("Cd", t.cd!), y: .value("−Cl", t.load!))
                     .symbolSize(t.number == current ? 80 : 20)
-                    .foregroundStyle(t.number == current ? (lab.replayTrial != nil ? S37.C.chart5 : S37.C.sage)
-                                     : t.feasible == false ? S37.C.chart5.opacity(0.5) : Color.gray)
+                    .foregroundStyle(t.number == current ? (lab.replayTrial != nil ? Snell.C.chart5 : Snell.C.sage)
+                                     : t.feasible == false ? Snell.C.chart5.opacity(0.5) : Color.white.opacity(0.4))
             }
             ForEach(front) { t in
                 LineMark(x: .value("Cd", t.cd!), y: .value("−Cl", t.load!), series: .value("", "front"))
-                    .foregroundStyle(S37.C.sageInk)
+                    .foregroundStyle(Snell.C.sageInk)
             }
         }
         .chartXAxisLabel("Cd").chartYAxisLabel("Downforce Cl (lift upright)")
@@ -2164,11 +2146,11 @@ struct ChangeColorbar: View {
             return Color(red: Double(c.0) / 255, green: Double(c.1) / 255, blue: Double(c.2) / 255)
         }
         HStack(spacing: 6) {
-            Text("Change in \(name), B − A").font(.caption2)
-            Text(String(format: "%+.2f", -limit)).font(.caption2.monospacedDigit())
+            Text("Change in \(name), B − A").font(.system(size: 12))
+            Text(String(format: "%+.2f", -limit)).font(.system(size: 12).monospacedDigit())
             LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
                 .frame(width: 160, height: 8).clipShape(RoundedRectangle(cornerRadius: 2))
-            Text(String(format: "%+.2f", limit)).font(.caption2.monospacedDigit())
+            Text(String(format: "%+.2f", limit)).font(.system(size: 12).monospacedDigit())
         }
         .help("B's field minus A's at the same points. The colours span the 95th percentile of the change, so a moved edge does not wash out the rest.")
     }
@@ -2181,11 +2163,11 @@ struct FieldColorbar: View {
         let s = scalar
         let colors = s.colormap.map { Color(red: $0[0], green: $0[1], blue: $0[2]) }
         HStack(spacing: 6) {
-            Text(s.name).font(.caption2)
-            Text(String(format: "%.2f", s.range.first ?? s.min)).font(.caption2.monospacedDigit())
+            Text(s.name).font(.system(size: 12))
+            Text(String(format: "%.2f", s.range.first ?? s.min)).font(.system(size: 12).monospacedDigit())
             LinearGradient(colors: colors.isEmpty ? [.black, .white] : colors, startPoint: .leading, endPoint: .trailing)
                 .frame(width: 160, height: 8).clipShape(RoundedRectangle(cornerRadius: 2))
-            Text(String(format: "%.2f", s.range.last ?? s.max)).font(.caption2.monospacedDigit())
+            Text(String(format: "%.2f", s.range.last ?? s.max)).font(.system(size: 12).monospacedDigit())
         }
         .help("\(s.name): \(String(format: "%.3f", s.min)) to \(String(format: "%.3f", s.max)) in the window; the colours span the middle 98%.")
     }
@@ -2202,14 +2184,14 @@ struct SweepStrip: View {
         let rows = Array(sweep.rows.enumerated())
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(sweep.timeLimit == 0 ? "Polar through stall" : "Sweep, quick mesh").font(.caption).bold()
-                S37Segmented(options: rows.map { ($0.offset, String(format: "%g°", $0.element.alpha ?? 0)) },
+                Text(sweep.timeLimit == 0 ? "Polar through stall" : "Sweep, quick mesh").font(.system(size: 12, weight: .medium)).bold()
+                SnellSegmented(options: rows.map { ($0.offset, String(format: "%g°", $0.element.alpha ?? 0)) },
                              selection: Binding(get: { lab.sweepRow ?? 0 }, set: { lab.showSweepRow($0) }))
                 Text(String(format: "%.0f s in all", sweep.seconds)
                      + (sweep.skipped.isEmpty ? "" : "; not run, out of time: " + sweep.skipped.map { String(format: "%g°", $0) }.joined(separator: ", ")))
-                    .font(.caption2).foregroundStyle(sweep.skipped.isEmpty ? Color.secondary : S37.C.chart5)
+                    .font(.system(size: 12)).foregroundStyle(sweep.skipped.isEmpty ? Color.white.opacity(0.6) : Snell.C.chart5)
                 if rows.contains(where: { !$0.element.converged }) {
-                    Text("Rust points did not converge: not results.").font(.caption2).foregroundStyle(S37.C.chart5)
+                    Text("Orange points did not converge: not results.").font(.system(size: 12)).foregroundStyle(Snell.C.chart5)
                 }
             }
             .frame(width: 260, alignment: .leading)
@@ -2234,7 +2216,7 @@ struct EstimateResults: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(String(format: "At %g°: Cl %.3f, Cd %.4f, L/D %.1f", here.alpha, lab.wing.shownCl(here.cl), here.cd, abs(here.cl) / max(here.cd, 1e-9)))
-                        .font(.callout.monospacedDigit()).bold()
+                        .font(.system(size: 14).monospacedDigit()).bold()
                     Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 2) {
                         GridRow {
                             Text("").gridColumnAlignment(.leading)
@@ -2252,22 +2234,22 @@ struct EstimateResults: View {
                             }
                         }
                     }
-                    .font(.caption.monospacedDigit())
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     if !here.trusted {
                         Label("NeuralFoil is unsure of one or more sections here: check with RANS.", systemImage: "exclamationmark.triangle")
-                            .font(.caption).foregroundStyle(S37.C.chart5)
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.chart5)
                     }
                     if here.separating == true {
                         Label((here.why.map { "\($0). " } ?? "An element separates here. ") + "Check with RANS.",
                               systemImage: "exclamationmark.triangle")
-                            .font(.caption).foregroundStyle(S37.C.chart5).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.chart5).fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(here.warnings ?? [], id: \.self) { w in
                         Label(w, systemImage: "exclamationmark.triangle")
-                            .font(.caption).foregroundStyle(S37.C.chart5).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.chart5).fixedSize(horizontal: false, vertical: true)
                     }
                     Text("Panel method and NeuralFoil: on wings RANS held attached, lift within about 10% and drag 40% low to 20% high; near separation lift reads up to 50% high. For trends and screening; RANS CFD for numbers to keep.")
-                        .font(.caption2).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(width: 290, alignment: .leading)
                 .scrollableColumn()
@@ -2277,7 +2259,7 @@ struct EstimateResults: View {
             }
             .padding(8)
         } else {
-            Text(app.wingLab.liveStatus ?? "The live estimate runs as you edit: add an element, or move apart ones that overlap.").foregroundStyle(S37.C.inkSecondary)
+            Text(app.wingLab.liveStatus ?? "The live estimate runs as you edit: add an element, or move apart ones that overlap.").foregroundStyle(Snell.C.inkSecondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -2311,19 +2293,19 @@ struct PolarCharts: View {
         return Chart {
             ForEach(Array((pinned ?? []).enumerated()), id: \.offset) { _, p in
                 LineMark(x: .value(xName, p[keyPath: x]), y: .value(yName, p[keyPath: y]), series: .value("Design", "A"))
-                    .foregroundStyle(S37.C.chart6.opacity(0.8))
+                    .foregroundStyle(Snell.C.chart6.opacity(0.8))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
             ForEach(Array(points.enumerated()), id: \.offset) { _, p in
                 LineMark(x: .value(xName, p[keyPath: x]), y: .value(yName, p[keyPath: y]), series: .value("Design", "B"))
                 PointMark(x: .value(xName, p[keyPath: x]), y: .value(yName, p[keyPath: y]))
                     .symbolSize(p.good ? 16 : 24)
-                    .foregroundStyle(p.good ? S37.C.sage : S37.C.chart5)
+                    .foregroundStyle(p.good ? Snell.C.sage : Snell.C.chart5)
             }
             if let here {
                 PointMark(x: .value(xName, here[keyPath: x]), y: .value(yName, here[keyPath: y]))
                     .foregroundStyle(.clear)
-                    .annotation(position: .overlay) { Circle().strokeBorder(S37.C.ink, lineWidth: 1.5).frame(width: 12, height: 12) }
+                    .annotation(position: .overlay) { Circle().strokeBorder(Snell.C.ink, lineWidth: 1.5).frame(width: 12, height: 12) }
             }
         }
         .chartXAxisLabel(xName).chartYAxisLabel(yName)
@@ -2408,13 +2390,13 @@ struct ResultsSummary: View {
     private func card(_ title: String, tab: WingLabModel.ResultsTab?, lines: [String], warn: Bool = false, lab: WingLabModel) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(warn ? S37.C.clayInk : (tab != nil && lab.resultsTab == tab ? S37.C.sageInk : S37.C.inkTertiary))
+                .foregroundStyle(warn ? Snell.C.clayInk : (tab != nil && lab.resultsTab == tab ? Snell.C.sageInk : Snell.C.inkTertiary))
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Text(line).font(.system(size: 13).monospacedDigit()).lineLimit(1)
             }
         }
-        .padding(.horizontal, S37.Space.s3)
-        .overlay(alignment: .leading) { Rectangle().fill(S37.C.separator).frame(width: 1) }
+        .padding(.horizontal, Snell.Space.s3)
+        .overlay(alignment: .leading) { Rectangle().fill(Snell.C.separator).frame(width: 1) }
         .contentShape(Rectangle())
         .onTapGesture { if let tab { lab.resultsTab = tab } }
     }
@@ -2429,18 +2411,16 @@ extension View {
 
 /// A segmented picker while all its options fit at full width, a menu when
 /// the pane is too narrow, so no option is ever cut off.
-struct FittingPicker<Value: Hashable, Content: View>: View {
+struct FittingPicker<Value: Hashable>: View {
     let title: String
     /// The same options as `content`, for the segmented form
     var options: [(Value, String)]
     @Binding var selection: Value
-    @ViewBuilder var content: () -> Content
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            S37Segmented(options: options, selection: $selection).fixedSize()
-            Picker(title, selection: $selection, content: content)
-                .pickerStyle(.menu)
+            SnellSegmented(options: options, selection: $selection).fixedSize()
+            SnellMenu(label: title, selection: $selection, options: options)
         }
     }
 }
@@ -2449,7 +2429,7 @@ extension View {
     /// Text over the canvas sits on a dark tinted plate, so it reads over any field image
     func canvasPlate() -> some View {
         padding(.horizontal, 6).padding(.vertical, 3)
-            .background(RoundedRectangle(cornerRadius: S37.Radius.sm, style: .continuous).fill(S37.C.glassTinted))
+            .background(RoundedRectangle(cornerRadius: Snell.Radius.sm, style: .continuous).fill(Snell.C.glassTinted))
     }
 }
 
@@ -2473,16 +2453,16 @@ struct MeshCanvas: View {
                     let t = CGAffineTransform(translationX: size.width / 2 + pan.width, y: size.height / 2 + pan.height)
                         .scaledBy(x: scale, y: -scale).translatedBy(x: -centre.x, y: -centre.y)
                     ctx.concatenate(t)
-                    ctx.stroke(Path(path), with: .color(S37.C.inkSecondary), lineWidth: 0.6 / scale)
+                    ctx.stroke(Path(path), with: .color(Snell.C.inkSecondary), lineWidth: 0.6 / scale)
                 }
                 .contentShape(Rectangle())
                 .gesture(DragGesture()
                     .onChanged { pan = CGSize(width: panStart.width + $0.translation.width, height: panStart.height + $0.translation.height) }
                     .onEnded { _ in panStart = pan })
             } else if !running {
-                S37EmptyState(title: "No mesh yet", line: "Mesh this wing with the RANS settings under Solvers: a few seconds, no SU2 needed.") {
+                SnellEmptyState(title: "No mesh yet", line: "Mesh this wing with the RANS settings under Solvers: a few seconds, no SU2 needed.") {
                     Button("Mesh this wing") { app.runWingMesh() }
-                        .buttonStyle(S37ButtonStyle(kind: .prominent))
+                        .buttonStyle(SnellButtonStyle(kind: .prominent))
                         .disabled(lab.wing.elements.isEmpty)
                 }
             }
@@ -2492,12 +2472,12 @@ struct MeshCanvas: View {
                         JobInlineStatus(job: job).frame(maxWidth: 360).canvasPlate()
                     } else if lab.mesh != nil {
                         HStack(spacing: 8) {
-                            Text(lab.meshInfo ?? "").font(.caption.monospacedDigit())
+                            Text(lab.meshInfo ?? "").font(.system(size: 12, weight: .medium).monospacedDigit())
                             if lab.meshOf != lab.wing {
-                                Text("the wing has changed since").font(.caption).foregroundStyle(S37.C.clayInk)
+                                Text("the wing has changed since").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                             }
                             Button(lab.meshOf != lab.wing ? "Mesh again" : "Remesh") { app.runWingMesh() }
-                                .buttonStyle(S37ButtonStyle()).controlSize(.small)
+                                .buttonStyle(SnellButtonStyle()).controlSize(.small)
                         }
                         .canvasPlate()
                     }
@@ -2514,14 +2494,14 @@ struct MeshCanvas: View {
                                 .accessibilityLabel("Zoom in")
                             Button("Fit") { zoom = 1; pan = .zero; panStart = .zero }
                         }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(SnellButtonStyle(kind: .plain))
                         .canvasPlate()
                     }
                 }
             }
             .padding(6)
         }
-        .background(S37.C.surface)
+        .background(Snell.C.surface)
     }
 }
 
@@ -2545,12 +2525,12 @@ struct MeshAdviceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             switch advice.verdict {
-            case .refine: Label("More cells would make this more accurate", systemImage: "square.grid.3x3.fill").foregroundStyle(S37.C.clayInk)
-            case .enough: Label("Enough cells: more would not change it", systemImage: "checkmark.seal").foregroundStyle(S37.C.sageInk)
-            case .unknown: Label("Mesh: not known yet whether more cells would help", systemImage: "questionmark.square").foregroundStyle(S37.C.ochre)
+            case .refine: Label("More cells would make this more accurate", systemImage: "square.grid.3x3.fill").foregroundStyle(Snell.C.clayInk)
+            case .enough: Label("Enough cells: more would not change it", systemImage: "checkmark.seal").foregroundStyle(Snell.C.sageInk)
+            case .unknown: Label("Mesh: not known yet whether more cells would help", systemImage: "questionmark.square").foregroundStyle(Snell.C.ochre)
             }
             ForEach(advice.reasons, id: \.self) { reason in
-                Text(reason).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                Text(reason).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
             }
             if advice.verdict != .enough, let next = advice.next {
                 Button(next == level ? "Run Again on the \(next) Mesh" : "Run on the \(next) Mesh") { run(next) }

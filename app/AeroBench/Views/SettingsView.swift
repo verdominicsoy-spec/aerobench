@@ -20,11 +20,11 @@ struct SettingsView: View {
                 }
                 if settings.engineIsReady {
                     Label("Found \(settings.engineExecutable?.path ?? "")", systemImage: "checkmark.circle")
-                        .foregroundStyle(S37.C.sageInk)
+                        .foregroundStyle(Snell.C.sageInk)
                 } else {
                     Label("No engine at <folder>/.venv/bin/aeroengine. Run `uv sync` in the engine folder.",
                           systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(S37.C.clayInk)
+                        .foregroundStyle(Snell.C.clayInk)
                 }
             } header: {
                 Text("Engine")
@@ -38,11 +38,11 @@ struct SettingsView: View {
                     }
                 }
                 if let su2 = settings.su2Executable {
-                    Label("Found \(su2.path)", systemImage: "checkmark.circle").foregroundStyle(S37.C.sageInk)
+                    Label("Found \(su2.path)", systemImage: "checkmark.circle").foregroundStyle(Snell.C.sageInk)
                 } else {
                     Label("No SU2_CFD found. Install it from Wing Lab, Solvers, RANS CFD, or choose one here.",
                           systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(S37.C.clayInk)
+                        .foregroundStyle(Snell.C.clayInk)
                 }
             } header: {
                 Text("SU2")
@@ -88,11 +88,11 @@ struct SettingsView: View {
         switch tracker?.status {
         case .denied?:
             Label("Camera access is off: System Settings > Privacy & Security > Camera", systemImage: "exclamationmark.triangle")
-                .foregroundStyle(S37.C.clayInk)
+                .foregroundStyle(Snell.C.clayInk)
         case .noCamera?:
-            Label("No built-in camera found", systemImage: "exclamationmark.triangle").foregroundStyle(S37.C.clayInk)
+            Label("No built-in camera found", systemImage: "exclamationmark.triangle").foregroundStyle(Snell.C.clayInk)
         case .needsPermission?:
-            Label("The first Shift over the CAD or Flow Field view asks for the camera", systemImage: "info.circle").foregroundStyle(.secondary)
+            Label("The first Shift over the CAD or Flow Field view asks for the camera", systemImage: "info.circle").foregroundStyle(.white.opacity(0.6))
         default:
             EmptyView()
         }

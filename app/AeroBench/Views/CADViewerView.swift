@@ -8,7 +8,7 @@ struct CADViewerView: View {
     var body: some View {
         HSplitView {
             CADSidePanel()
-                .s37Region()
+                .snellRegion()
                 .frame(minWidth: 240, idealWidth: 290, maxWidth: 420)
             VStack(spacing: 0) {
                 CADToolbar()
@@ -26,7 +26,7 @@ struct CADViewerView: View {
                 Divider()
                 CADStatusBar()
             }
-            .s37Region()
+            .snellRegion()
             .frame(minWidth: 480, maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -34,16 +34,16 @@ struct CADViewerView: View {
     @ViewBuilder private var overlay: some View {
         switch app.cad.status {
         case .empty:
-            S37EmptyState(title: "No model", line: "Open STEP, IGES, STL or OBJ files, or drop them on the window. Several open together.") {
-                Button("Open…") { app.openCADPanel() }.buttonStyle(S37ButtonStyle(kind: .prominent))
+            SnellEmptyState(title: "No model", line: "Open STEP, IGES, STL or OBJ files, or drop them on the window. Several open together.") {
+                Button("Open…") { app.openCADPanel() }.buttonStyle(SnellButtonStyle(kind: .prominent))
             }
-            .background(S37.C.surface)
+            .background(Snell.C.surface)
         case .loading(let message):
             VStack(spacing: 8) {
                 if let job = app.cad.job, !job.status.isFinished {
                     ProgressView(value: job.progress, total: 100).frame(width: 220)
                     Text(job.progressMessage.isEmpty ? message : job.progressMessage).font(.system(size: 12))
-                    Button("Cancel") { app.jobs.cancel(job) }.buttonStyle(S37ButtonStyle(kind: .plain))
+                    Button("Cancel") { app.jobs.cancel(job) }.buttonStyle(SnellButtonStyle(kind: .plain))
                 } else {
                     ProgressView()
                     Text(message).font(.system(size: 12))
@@ -52,10 +52,10 @@ struct CADViewerView: View {
             .padding()
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
         case .failed(let message, let detail):
-            S37EmptyState(title: message, line: detail ?? "Try another file.") {
-                Button("Open…") { app.openCADPanel() }.buttonStyle(S37ButtonStyle(kind: .prominent))
+            SnellEmptyState(title: message, line: detail ?? "Try another file.") {
+                Button("Open…") { app.openCADPanel() }.buttonStyle(SnellButtonStyle(kind: .prominent))
             }
-            .background(S37.C.surface)
+            .background(Snell.C.surface)
         case .ready:
             EmptyView()
         }
@@ -68,7 +68,7 @@ struct CADToolbar: View {
     var body: some View {
         @Bindable var cad = app.cad
         @Bindable var measure = app.cad.measure
-        HStack(spacing: S37.Space.s2) {
+        HStack(spacing: Snell.Space.s2) {
             if cad.model != nil {
                 Button("Open…") { app.openCADPanel() }
                 Button("Add…") { app.openCADPanel(adding: true) }.help("Show more files with the open ones")
@@ -80,12 +80,12 @@ struct CADToolbar: View {
                     Button(view.title) { cad.viewer.look(from: view) }.help("\(view.title) view (\(view.key))")
                 }
                 Button("Fit") { cad.viewer.fitAll() }.help("Fit everything (F)")
-                S37Segmented(options: [(Projection.perspective, "Persp"), (.orthographic, "Ortho")], selection: $cad.projection)
+                SnellSegmented(options: [(Projection.perspective, "Persp"), (.orthographic, "Ortho")], selection: $cad.projection)
                     .fixedSize()
                 Divider().frame(height: 18)
                 Toggle("Measure", isOn: $measure.on)
                 if cad.measure.on {
-                    S37Segmented(options: MeasureMode.allCases.map { ($0, $0.rawValue) }, selection: $measure.mode)
+                    SnellSegmented(options: MeasureMode.allCases.map { ($0, $0.rawValue) }, selection: $measure.mode)
                         .fixedSize()
                     Toggle("Snap", isOn: $measure.snap)
                         .help("Snap to the part's corners, edge midpoints, hole centres and edges under the pointer")
@@ -98,11 +98,11 @@ struct CADToolbar: View {
             .disabled(cad.model == nil)
             Spacer()
         }
-        .buttonStyle(S37ButtonStyle())
-        .toggleStyle(S37ToggleButtonStyle())
+        .buttonStyle(SnellButtonStyle())
+        .toggleStyle(SnellToggleButtonStyle())
         .controlSize(.small)
-        .padding(.horizontal, S37.Space.s2)
-        .padding(.vertical, S37.Space.s1)
+        .padding(.horizontal, Snell.Space.s2)
+        .padding(.vertical, Snell.Space.s1)
     }
 }
 
@@ -120,27 +120,29 @@ struct CADSidePanel: View {
     @ViewBuilder private var inspector: some View {
         @Bindable var cad = app.cad
         ScrollView {
-            VStack(alignment: .leading, spacing: S37.Space.s4) {
-                S37Section("File") {
+            VStack(alignment: .leading, spacing: Snell.Space.s4) {
+                SnellSection("File") {
                     ForEach(cad.fileURLs, id: \.self) { url in
                         LabeledContent("Name") { Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle) }
                             .help(url.path)
                     }
                     if cad.fileURLs.count > 1 {
                         Text("Check, repair and Edit Part work with one file open.")
-                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                            .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                     }
-                    Picker("Tessellation", selection: $cad.preset) {
-                        ForEach(TessellationPreset.allCases) { Text($0.rawValue.capitalized).tag($0) }
+                    SnellRow("Tessellation") {
+                        SnellMenu(label: "Tessellation", selection: $cad.preset,
+                                  options: TessellationPreset.allCases.map { ($0, $0.rawValue.capitalized) })
                     }
                     .onChange(of: cad.preset) { if cad.hasTessellatedFile { app.reloadCAD() } }
-                    Picker("STL/OBJ units", selection: $cad.meshUnits) {
-                        ForEach(LengthUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    SnellRow("STL/OBJ units") {
+                        SnellMenu(label: "STL/OBJ units", selection: $cad.meshUnits,
+                                  options: LengthUnit.allCases.map { ($0, $0.rawValue) })
                     }
                     .onChange(of: cad.meshUnits) { if cad.hasMeshFile { app.reloadCAD() } }
-                    Picker("Up axis", selection: $cad.upAxis) {
-                        Text("Z up (CAD)").tag(UpAxis.z)
-                        Text("Y up").tag(UpAxis.y)
+                    SnellRow("Up axis") {
+                        SnellMenu(label: "Up axis", selection: $cad.upAxis,
+                                  options: [(UpAxis.z, "Z up (CAD)"), (UpAxis.y, "Y up")])
                     }
                     if cad.model != nil {
                         LabeledContent("Triangles", value: cad.triangleCount.formatted() + (cad.fromCache ? ", from cache" : ""))
@@ -151,31 +153,31 @@ struct CADSidePanel: View {
                 }
                 if cad.isStep && cad.model != nil {
                     BodyRepairSection()
-                    S37Section("Edit") {
-                        Button("Edit part") { app.enterPartEdit() }.buttonStyle(S37ButtonStyle())
-                            .padding(.vertical, S37.Space.s1)
+                    SnellSection("Edit") {
+                        Button("Edit part") { app.enterPartEdit() }.buttonStyle(SnellButtonStyle())
+                            .padding(.vertical, Snell.Space.s1)
                     }
                 }
                 if !cad.measure.items.isEmpty {
                     MeasurementsSection()
                 }
                 if let model = cad.model {
-                    S37Section("Parts") {
+                    SnellSection("Parts") {
                         HStack {
                             if !cad.hidden.isEmpty {
-                                Button("Show all") { cad.hidden = [] }.buttonStyle(S37ButtonStyle(kind: .plain))
+                                Button("Show all") { cad.hidden = [] }.buttonStyle(SnellButtonStyle(kind: .plain))
                             }
                             if !cad.removed.isEmpty {
-                                Button("Restore deleted (\(cad.removed.count))") { cad.restoreRemoved() }.buttonStyle(S37ButtonStyle(kind: .plain))
+                                Button("Restore deleted (\(cad.removed.count))") { cad.restoreRemoved() }.buttonStyle(SnellButtonStyle(kind: .plain))
                             }
                         }
-                        PartTree(model: model).padding(.vertical, S37.Space.s1)
+                        PartTree(model: model).padding(.vertical, Snell.Space.s1)
                         Text("Click a part, then press Delete to take it out of the scene. The file is not changed.")
-                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                            .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                     }
                 }
             }
-            .padding(S37.Space.s3)
+            .padding(Snell.Space.s3)
         }
     }
 }
@@ -189,15 +191,15 @@ struct PartTree: View {
             OutlineGroup(visibleRoots, children: \.childNodes) { node in
                 HStack {
                     Toggle("", isOn: Binding(get: { app.cad.isVisible(node.id) }, set: { app.cad.setVisible(node.id, $0) }))
-                        .toggleStyle(.checkbox).labelsHidden()
+                        .toggleStyle(SnellCheckStyle()).labelsHidden()
                     Text(node.name).lineLimit(1)
                     Spacer()
                     if let m = node.mesh {
-                        Text(model.meshes[m].triangleCount.formatted()).font(.system(size: 12)).monospacedDigit().foregroundStyle(S37.C.inkTertiary)
+                        Text(model.meshes[m].triangleCount.formatted()).font(.system(size: 12)).monospacedDigit().foregroundStyle(Snell.C.inkTertiary)
                     }
                 }
                 .padding(.horizontal, 4)
-                .background(RoundedRectangle(cornerRadius: 4).fill(app.cad.selectedPart == node.id ? S37.C.sageWash : .clear))
+                .background(RoundedRectangle(cornerRadius: 4).fill(app.cad.selectedPart == node.id ? Snell.C.sageWash : .clear))
                 .contentShape(Rectangle())
                 .onTapGesture { app.cad.selectedPart = node.id }
                 .contextMenu { Button("Delete from scene") { app.deleteCADPart(node.id) } }
@@ -226,21 +228,21 @@ struct MeasurementsSection: View {
 
     var body: some View {
         let m = app.cad.measure
-        S37Section("Measurements") {
+        SnellSection("Measurements") {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(m.items) { item in
                     HStack {
                         VStack(alignment: .leading, spacing: 0) {
                             Text("\(item.mode.rawValue)  \(item.title)").fontWeight(.medium).textSelection(.enabled)
-                            if let d = item.detail { Text(d).font(.system(size: 11)).foregroundStyle(S37.C.inkSecondary).textSelection(.enabled) }
+                            if let d = item.detail { Text(d).font(.system(size: 11)).foregroundStyle(Snell.C.inkSecondary).textSelection(.enabled) }
                         }
                         Spacer()
                         Button { m.remove(item.id) } label: { Image(systemName: "xmark") }
-                            .buttonStyle(.borderless).help("Delete this measurement").accessibilityLabel("Delete measurement")
+                            .buttonStyle(SnellButtonStyle(kind: .plain)).help("Delete this measurement").accessibilityLabel("Delete measurement")
                     }
                     .font(.system(size: 12).monospacedDigit())
                     .padding(4)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(m.selected == item.id ? S37.C.sageWash : .clear))
+                    .background(RoundedRectangle(cornerRadius: 4).fill(m.selected == item.id ? Snell.C.sageWash : .clear))
                     .contentShape(Rectangle())
                     .onTapGesture { m.selected = item.id }
                 }
@@ -248,7 +250,7 @@ struct MeasurementsSection: View {
             .focusable()
             .focusEffectDisabled()
             .onDeleteCommand { if let id = m.selected { m.remove(id) } }
-            Button("Delete all") { m.removeAll() }.buttonStyle(S37ButtonStyle(kind: .plain)).padding(.vertical, S37.Space.s1)
+            Button("Delete all") { m.removeAll() }.buttonStyle(SnellButtonStyle(kind: .plain)).padding(.vertical, Snell.Space.s1)
         }
     }
 }
@@ -267,8 +269,8 @@ struct MeasureLabels: View {
                     Text(item.title)
                         .font(.system(size: 12, weight: .semibold).monospacedDigit())
                         .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(m.selected == item.id ? S37.C.sageWash : S37.C.surface.opacity(0.92)))
-                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(S37.C.critical.opacity(0.6), lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 4).fill(m.selected == item.id ? Snell.C.sageWash : Snell.C.surface.opacity(0.92)))
+                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Snell.C.critical.opacity(0.6), lineWidth: 1))
                         .fixedSize()
                         .position(x: p.x, y: geo.size.height - p.y - 14)
                         .onTapGesture { m.selected = item.id }
@@ -291,17 +293,17 @@ struct CADStatusBar: View {
             }
             Spacer()
             if cad.measure.on {
-                Text(cad.measure.prompt).foregroundStyle(cad.measure.message == nil ? S37.C.inkSecondary : S37.C.clayInk)
+                Text(cad.measure.prompt).foregroundStyle(cad.measure.message == nil ? Snell.C.inkSecondary : Snell.C.clayInk)
                 if let h = cad.measure.hover, h.kind != .surface {
-                    Text("Snap: \(h.kind.rawValue)").foregroundStyle(S37.C.inkTertiary)
+                    Text("Snap: \(h.kind.rawValue)").foregroundStyle(Snell.C.inkTertiary)
                 }
             } else if let m = cad.measure.items.last {
                 Text(m.title + (m.detail.map { "   " + $0 } ?? "")).fontWeight(.semibold).textSelection(.enabled)
             }
         }
         .font(.system(size: 13).monospacedDigit())
-        .padding(.horizontal, S37.Space.s3)
-        .padding(.vertical, S37.Space.s1)
+        .padding(.horizontal, Snell.Space.s3)
+        .padding(.vertical, Snell.Space.s1)
     }
 
     private func mm(_ x: Double) -> String { x.formatted(.number.precision(.fractionLength(2))) }
@@ -312,53 +314,53 @@ struct GeometryCheckSection: View {
 
     var body: some View {
         let cad = app.cad
-        S37Section("Geometry check") {
+        SnellSection("Geometry check") {
             Button(cad.report == nil ? "Check geometry" : "Check again") { app.checkGeometry() }
-                .buttonStyle(S37ButtonStyle())
+                .buttonStyle(SnellButtonStyle())
                 .disabled(cad.checkJob.map { !$0.status.isFinished } ?? false)
-                .padding(.vertical, S37.Space.s1)
+                .padding(.vertical, Snell.Space.s1)
             if let job = cad.checkJob, !job.status.isFinished {
                 HStack {
                     ProgressView(value: job.progress, total: 100)
                     Text(job.progressMessage).font(.system(size: 12)).lineLimit(1)
                 }
             } else if let job = cad.checkJob, job.status == .failed {
-                Label(job.message ?? "The check failed", systemImage: "xmark.octagon").foregroundStyle(S37.C.critical)
+                Label(job.message ?? "The check failed", systemImage: "xmark.octagon").foregroundStyle(Snell.C.critical)
             }
             if let report = cad.report {
                 if report.problems == 0 {
-                    Label("No problems found", systemImage: "checkmark.seal").foregroundStyle(S37.C.sageInk)
+                    Label("No problems found", systemImage: "checkmark.seal").foregroundStyle(Snell.C.sageInk)
                 } else {
-                    Label("\(report.problems) problems", systemImage: "exclamationmark.triangle").foregroundStyle(S37.C.clayInk)
+                    Label("\(report.problems) problems", systemImage: "exclamationmark.triangle").foregroundStyle(Snell.C.clayInk)
                 }
                 LabeledContent("Bodies", value: "\(report.mesh.bodies)")
                 LabeledContent("Closed", value: report.mesh.closed ? "yes, watertight" : "no")
                 if report.mesh.intersectionsComplete == false {
-                    Text("The pierced-face check stopped early on this model.").font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.clayInk)
+                    Text("The pierced-face check stopped early on this model.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                 }
                 ForEach(report.allIssues.filter { $0.count > 0 }) { issue in
-                    IssueRow(issue: issue).padding(.vertical, S37.Space.s1)
+                    IssueRow(issue: issue).padding(.vertical, Snell.Space.s1)
                 }
                 let passed = report.allIssues.filter { $0.count == 0 }.map(\.title)
                 if !passed.isEmpty {
-                    Text("Passed: " + passed.joined(separator: ", ")).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true).padding(.vertical, S37.Space.s1)
+                    Text("Passed: " + passed.joined(separator: ", ")).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true).padding(.vertical, Snell.Space.s1)
                 }
                 if report.anyFixable {
                     HStack {
                         Button("Repair…") { app.repairGeometry() }
-                            .buttonStyle(S37ButtonStyle())
+                            .buttonStyle(SnellButtonStyle())
                             .disabled(cad.repairJob.map { !$0.status.isFinished } ?? false)
                             .help("Merges duplicate vertices, drops degenerate and duplicate faces, fixes normals and closes small holes (STEP/IGES: shape fixing and sewing). Pierced faces and non-manifold edges stay.")
                         if let job = cad.repairJob, !job.status.isFinished { ProgressView().controlSize(.small) }
                     }
-                    .padding(.vertical, S37.Space.s1)
+                    .padding(.vertical, Snell.Space.s1)
                 }
                 if let summary = cad.repairSummary {
                     Text(summary).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
                 }
                 if let job = cad.repairJob, job.status == .failed {
-                    Label(job.message ?? "Repair failed", systemImage: "xmark.octagon").foregroundStyle(S37.C.critical)
+                    Label(job.message ?? "Repair failed", systemImage: "xmark.octagon").foregroundStyle(Snell.C.critical)
                 }
             }
         }
@@ -373,20 +375,20 @@ struct BodyRepairSection: View {
     var body: some View {
         @Bindable var cad = app.cad
         let running = cad.bodyJob.map { !$0.status.isFinished } ?? false
-        S37Section("Repair to one body") {
+        SnellSection("Repair to one body") {
             HStack {
-                Button("Repair to one body…") { app.planBodyRepair() }.buttonStyle(S37ButtonStyle()).disabled(running)
+                Button("Repair to one body…") { app.planBodyRepair() }.buttonStyle(SnellButtonStyle()).disabled(running)
                 if running, let job = cad.bodyJob {
                     ProgressView(value: job.progress, total: 100).frame(maxWidth: 120)
                     Text(job.progressMessage).font(.system(size: 12)).lineLimit(1)
                 }
             }
-            .padding(.vertical, S37.Space.s1)
+            .padding(.vertical, Snell.Space.s1)
             NumberField(label: "Fix gaps up to", unit: "mm", digits: 2,
                         value: Binding(get: { cad.bodyLimitMM }, set: { cad.bodyLimitMM = min(max($0, 0.01), 10) }))
                 .help("Gaps from this size to 10 mm are listed for you to accept or skip; wider ones are never closed")
             if let job = cad.bodyJob, job.status == .failed {
-                Label(job.message ?? "The repair failed", systemImage: "xmark.octagon").foregroundStyle(S37.C.critical)
+                Label(job.message ?? "The repair failed", systemImage: "xmark.octagon").foregroundStyle(Snell.C.critical)
             }
             if let plan = cad.bodyPlan {
                 let review = plan.items.filter(\.reviewable)
@@ -404,19 +406,19 @@ struct BodyRepairSection: View {
                     .frame(minHeight: 120, maxHeight: 240)
                     HStack {
                         Button("Accept all") { for item in review where item.fix != "open_shell" && item.fix != "failed" { cad.bodyDecisions[item.id] = true } }
-                            .buttonStyle(S37ButtonStyle(kind: .plain))
+                            .buttonStyle(SnellButtonStyle(kind: .plain))
                         Spacer()
-                        Text("\(cad.pendingBodyItems) to decide").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
-                        Button("Apply") { app.applyBodyRepair() }.buttonStyle(S37ButtonStyle()).disabled(running)
+                        Text("\(cad.pendingBodyItems) to decide").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
+                        Button("Apply") { app.applyBodyRepair() }.buttonStyle(SnellButtonStyle()).disabled(running)
                     }
-                    .padding(.vertical, S37.Space.s1)
+                    .padding(.vertical, Snell.Space.s1)
                 }
                 ForEach(reports) { item in
                     Label(item.kind == "wide_gap"
                           ? String(format: "%@: %.2f mm gap, too wide to close", item.part, item.sizeMM ?? 0)
                           : "\(item.part): edge shared by 3+ faces",
                           systemImage: "exclamationmark.triangle")
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.clayInk)
+                        .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                         .onTapGesture { cad.selectedBodyItem = item.id }
                 }
                 if review.isEmpty && reports.isEmpty && cad.bodySummary == nil {
@@ -436,12 +438,12 @@ struct BodyRepairRow: View {
         HStack {
             Text(item.fix == "failed" ? "Gap, bridge failed"
                  : item.kind == "gap" ? "Gap" : item.fix == "fill" ? "Hole" : "Hole, can\u{2019}t patch")
-            Text(item.part).foregroundStyle(S37.C.inkSecondary).lineLimit(1)
+            Text(item.part).foregroundStyle(Snell.C.inkSecondary).lineLimit(1)
             Spacer()
             if let size = item.sizeMM {
                 Text(String(format: "%.2f mm", size)).monospacedDigit()
             }
-            S37Segmented(options: [(Bool?.none, "–"), (Bool?.some(true), "Accept"), (Bool?.some(false), "Skip")],
+            SnellSegmented(options: [(Bool?.none, "–"), (Bool?.some(true), "Accept"), (Bool?.some(false), "Skip")],
                          selection: Binding(get: { cad.bodyDecisions[item.id] }, set: { cad.bodyDecisions[item.id] = $0 }))
                 .fixedSize()
                 .disabled(item.fix == "open_shell" || item.fix == "failed")
@@ -465,12 +467,12 @@ struct IssueRow: View {
                     Text(issue.title)
                     Spacer()
                     Text("\(issue.count)").monospacedDigit()
-                        .foregroundStyle(issue.severity == "error" ? S37.C.critical : issue.severity == "warning" ? S37.C.clayInk : S37.C.inkSecondary)
+                        .foregroundStyle(issue.severity == "error" ? Snell.C.critical : issue.severity == "warning" ? Snell.C.clayInk : Snell.C.inkSecondary)
                 }
             }
-            .toggleStyle(.checkbox)
+            .toggleStyle(SnellCheckStyle())
             .disabled(issue.points.isEmpty)
-            Text(issue.detail).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+            Text(issue.detail).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -488,11 +490,11 @@ struct CADSectionView: View {
         let names = ["x", "y", "z"]
         VStack(spacing: 4) {
             HStack(spacing: 10) {
-                S37Segmented(options: (0..<3).map { ($0, names[$0]) }, selection: $cad.sectionAxis).fixedSize()
+                SnellSegmented(options: (0..<3).map { ($0, names[$0]) }, selection: $cad.sectionAxis).fixedSize()
                 Slider(value: $cad.sectionPosition, in: cad.sectionRange)
-                S37NumberInput(label: "mm", value: Binding(get: { cad.sectionPosition * 1000 }, set: { cad.sectionPosition = $0 / 1000 }),
+                SnellNumberInput(label: "mm", value: Binding(get: { cad.sectionPosition * 1000 }, set: { cad.sectionPosition = $0 / 1000 }),
                                digits: 1, width: 70)
-                Text("mm").foregroundStyle(S37.C.inkTertiary)
+                Text("mm").foregroundStyle(Snell.C.inkTertiary)
                 if let h = hover {
                     Text(String(format: "%@ %.1f, %@ %.1f mm", names[u], h.x * 1000, names[v], h.y * 1000))
                         .font(.system(size: 12).monospacedDigit())
@@ -510,16 +512,16 @@ struct CADSectionView: View {
                     }
                     ctx.stroke(path, with: .color(.primary), lineWidth: 1)
                     if cad.sectionSegments.isEmpty {
-                        ctx.draw(Text("The plane misses the visible parts").foregroundStyle(.secondary),
+                        ctx.draw(Text("The plane misses the visible parts").foregroundStyle(.white.opacity(0.6)),
                                  at: CGPoint(x: geo.size.width / 2, y: geo.size.height / 2))
                     }
                     let bar = SliceExportView.niceLength(fit.span / 5)
                     let y = geo.size.height - 10
                     ctx.stroke(Path { p in p.move(to: CGPoint(x: 10, y: y)); p.addLine(to: CGPoint(x: 10 + bar * fit.scale, y: y)) },
-                               with: .color(.secondary), lineWidth: 2)
-                    ctx.draw(Text(bar >= 1 ? String(format: "%g m", bar) : String(format: "%g mm", bar * 1000)).font(.caption2),
+                               with: .color(.white.opacity(0.6)), lineWidth: 2)
+                    ctx.draw(Text(bar >= 1 ? String(format: "%g m", bar) : String(format: "%g mm", bar * 1000)).font(.system(size: 12)),
                              at: CGPoint(x: 10 + bar * fit.scale / 2, y: y - 9))
-                    ctx.draw(Text("\(names[v]) up, \(names[u]) across").font(.caption2).foregroundStyle(.secondary),
+                    ctx.draw(Text("\(names[v]) up, \(names[u]) across").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)),
                              at: CGPoint(x: geo.size.width - 70, y: geo.size.height - 10))
                 }
                 .onContinuousHover { phase in
