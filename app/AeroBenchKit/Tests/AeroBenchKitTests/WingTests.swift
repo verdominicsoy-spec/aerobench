@@ -6,6 +6,22 @@ import simd
 final class PanelSolverTests: XCTestCase {
     private func naca(_ code: String) -> Airfoil { Airfoil.naca4(code)! }
 
+    func testARulesBoxIsTypedAsItsSizeAndWhereItSits() {
+        var b = RulesBox(minX: 0.1, minY: -0.05, maxX: 0.6, maxY: 0.25)
+        XCTAssertEqual(b.length, 0.5, accuracy: 1e-12)
+        XCTAssertEqual(b.height, 0.3, accuracy: 1e-12)
+        b.length = 0.7  // the front edge stays
+        XCTAssertEqual(b.minX, 0.1); XCTAssertEqual(b.maxX, 0.8, accuracy: 1e-12)
+        b.height = 0.2  // the bottom edge stays
+        XCTAssertEqual(b.minY, -0.05); XCTAssertEqual(b.maxY, 0.15, accuracy: 1e-12)
+        b.frontX = 0  // moving an edge carries the box, its size kept
+        XCTAssertEqual(b.maxX, 0.7, accuracy: 1e-12); XCTAssertEqual(b.length, 0.7, accuracy: 1e-12)
+        b.bottomY = 0.1
+        XCTAssertEqual(b.maxY, 0.3, accuracy: 1e-12); XCTAssertEqual(b.height, 0.2, accuracy: 1e-12)
+        b.length = -1  // never inside out
+        XCTAssertEqual(b.length, 0)
+    }
+
     func testSwitchingRulesBoxesKeepsEachOne() throws {
         var w = Wing()
         w.rulesBox = RulesBox(minX: 0, minY: 0, maxX: 0.5, maxY: 0.3)

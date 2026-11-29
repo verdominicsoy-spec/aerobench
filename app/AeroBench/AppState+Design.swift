@@ -18,7 +18,7 @@ extension AppState {
         let wing = wingLab.wing
         let pts = wing.elements.flatMap { $0.placed() }
         let lo = SIMD2(pts.map(\.x).min() ?? 0, pts.map(\.y).min() ?? 0)
-        if let s = car.setup {
+        if let s = car.setup, !wing.rulesBoxTyped {  // a typed box is designed in as without a car
             let end = wing.rulesFor
             let b = CarRules.box(end, setup: s, span: wing.span)  // the rear starts at the lowest band its span fits
             var offset: SIMD2<Double>?

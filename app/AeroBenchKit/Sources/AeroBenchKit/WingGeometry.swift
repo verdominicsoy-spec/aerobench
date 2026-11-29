@@ -114,6 +114,30 @@ public struct RulesBox: Codable, Equatable, Sendable {
 
     public func contains(_ p: SIMD2<Double>) -> Bool { p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY }
 
+    /// Along the flow (m); setting it keeps the front edge.
+    public var length: Double {
+        get { maxX - minX }
+        set { maxX = minX + max(newValue, 0) }
+    }
+
+    /// Up (m); setting it keeps the bottom edge.
+    public var height: Double {
+        get { maxY - minY }
+        set { maxY = minY + max(newValue, 0) }
+    }
+
+    /// The low-x edge the flow meets first; setting it moves the whole box.
+    public var frontX: Double {
+        get { minX }
+        set { maxX += newValue - minX; minX = newValue }
+    }
+
+    /// The low-y edge; setting it moves the whole box.
+    public var bottomY: Double {
+        get { minY }
+        set { maxY += newValue - minY; minY = newValue }
+    }
+
     /// The box with each edge moved in by its clearance.
     public func inset(by c: RulesClearance) -> RulesBox {
         var b = self
@@ -174,6 +198,8 @@ public struct Wing: Codable, Equatable, Sendable {
     public var rulesFor: WingPosition = .rear
     public var otherRulesBox: RulesBox?  // the other position's box, kept while it is not in force
     public var rulesClearance = RulesClearance()  // kept inside each edge of the rules box
+    /// On a base car, the box was typed in and no longer follows the car
+    public var rulesBoxTyped = false
     public var minGap: Double  // m, closer than this is flagged
     public var span: Double  // m, for turning 2D coefficients into ClA and CdA
     public var factor3D: Double  // 2D to 3D: below 1 for a finite wing, user's estimate
@@ -217,6 +243,7 @@ public struct Wing: Codable, Equatable, Sendable {
         rulesFor = try c.decodeIfPresent(WingPosition.self, forKey: .rulesFor) ?? .rear
         otherRulesBox = try c.decodeIfPresent(RulesBox.self, forKey: .otherRulesBox)
         rulesClearance = try c.decodeIfPresent(RulesClearance.self, forKey: .rulesClearance) ?? RulesClearance()
+        rulesBoxTyped = try c.decodeIfPresent(Bool.self, forKey: .rulesBoxTyped) ?? false
         minGap = try c.decodeIfPresent(Double.self, forKey: .minGap) ?? 0.005
         span = try c.decodeIfPresent(Double.self, forKey: .span) ?? 1.0
         factor3D = try c.decodeIfPresent(Double.self, forKey: .factor3D) ?? 1.0

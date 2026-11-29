@@ -65,7 +65,7 @@ extension AppState {
     /// and the ground on. Either can then be turned off and stays off.
     func syncCarRulesBox(picked: Bool = false) {
         let lab = wingLab
-        guard let s = rulesSetup, !lab.wing.elements.isEmpty else { return }
+        guard let s = rulesSetup, !lab.wing.elements.isEmpty, !lab.wing.rulesBoxTyped else { return }
         let d = carDraft ?? WingCard.make(wing: lab.wing, cl: 0, cd: 0, solver: "", id: "draft", name: "", revision: -1)
         // On a car, an edit that isn't a pick either moved the wing on the canvas
         // (it moves on the car; the box stays) or moved its placement elsewhere
