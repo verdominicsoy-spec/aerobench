@@ -4,7 +4,9 @@ import XCTest
 final class ScorecardTests: XCTestCase {
     static let sample = """
     {"data": {"date": "2026-11-30T01:00:00", "rule": {"lift": 0.05, "drag": 0.2, "cl_max": 0.05, "stall_deg": 1.5},
-     "passed": 1, "limits": [{"regime": "Re under 400,000, a laminar bubble", "what": "drag", "evidence": "E423 +71%"}],
+     "passed": 1, "optimiser": [{"key": "A", "name": "NACA 4412 main and flap", "truth": {"flap": 29, "gap": 0.009, "cl": 2.05},
+       "pick": {"flap": 29.6, "gap": 0.0106, "cl": 2.08}, "shortfall": -0.015, "pass": true, "rans_trials": 28, "minutes": 61}],
+     "limits": [{"regime": "Re under 400,000, a laminar bubble", "what": "drag", "evidence": "E423 +71%"}],
      "cases": [
       {"key": "nlr", "name": "NLR 7301 main and flap, gap 2.6%", "source": "NLR", "regime": {"re": 2510000, "elements": 2, "ground_hc": null},
        "model": "sst-lm, quick mesh", "points": [{"alpha": 13.1, "tunnel_cl": 3.141, "cl": 3.221, "lift_err": 0.0255,
@@ -30,5 +32,7 @@ final class ScorecardTests: XCTestCase {
         XCTAssertEqual(s.cases[1].why, "RANS does not reach its stall")
         XCTAssertEqual(s.rule.drag, 0.2)
         XCTAssertEqual(s.limits.first?.what, "drag")
+        XCTAssertEqual(s.optimiser?.first?.pick?.cl, 2.08)
+        XCTAssertEqual(s.optimiser?.first?.pass, true)
     }
 }

@@ -27,6 +27,17 @@ struct ScorecardSection: View {
                      footer: "A case passes when every attached angle is within ±\(pct(s.rule.lift)) lift and ±\(pct(s.rule.drag)) drag of the tunnel and, where the tunnel stalls, Cl max is within ±\(pct(s.rule.clMax)) at an angle within \(String(format: "%.1f", s.rule.stallDeg))°. A RANS answer that did not settle never passes; a flow with no steady answer is scored on its mean. Sections are compared 2D; Zerihan's wing as on the car against his balance. Scored \(s.date.prefix(10)).") {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(s.cases) { c in row(c, s.rule) }
+                ForEach(s.optimiser ?? []) { o in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(o.pass ? "Pass" : "Outside").font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(o.pass ? Snell.C.sageInk : Snell.C.clayInk).frame(width: 54, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Optimiser: \(o.name)").font(.system(size: 14))
+                            Text(optimiserLine(o)).font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
                 if !s.limits.isEmpty {
                     Text("Known limits").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
                     ForEach(s.limits, id: \.regime) { l in
@@ -76,6 +87,14 @@ struct ScorecardSection: View {
         if let h = c.regime.groundHc { parts.append(String(format: "h/c %.3g", h)) }
         parts.append(c.model)
         return parts.joined(separator: " · ")
+    }
+
+    private func optimiserLine(_ o: Scorecard.Optimiser) -> String {
+        let t = String(format: "best of a RANS grid: flap %.1f°, gap %.1f mm, Cl %.3f", o.truth.flap, o.truth.gap * 1000, o.truth.cl)
+        guard let p = o.pick else { return "Design found no design that held in RANS; " + t }
+        let short = o.shortfall.map { String(format: "%+.1f%%", -$0 * 100) } ?? "–"
+        return String(format: "Design's pick: flap %.1f°, gap %.1f mm, Cl %.3f (", p.flap, p.gap * 1000, p.cl) + short + ") against the " + t
+            + (o.ransTrials.map { " · \($0) RANS runs" } ?? "")
     }
 
     private func pct(_ v: Double) -> String { String(format: "%.0f%%", v * 100) }

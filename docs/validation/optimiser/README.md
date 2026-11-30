@@ -329,3 +329,31 @@ front-element limits (`docs/validation/published/README.md`). Separation lines i
 degrees moved with it, so the picks and margins quoted above may have moved too.
 The audit was not rerun. The margin test
 (`test_the_estimate_study_keeps_off_the_deflection_line`) still passes.
+
+## Acceptance: Design's way against the true RANS optimum (30 Nov 2026)
+
+`rans_truth.py` ran problem A (NACA 4412 main 300 mm at 3 deg, flap 140 mm;
+flap angle and gap free; most downforce; free air, 15 m/s) on a grid of 54
+RANS runs, SST-LM on the quick mesh as Wing Lab runs it (`rans_truth.json`).
+Counting only runs that converged without massive separation (leading-edge
+stall, or trailing-edge separation over 30% of the flap), the best is a
+9 mm gap with the flap at 29 deg: Cl 2.053. The landscape is a narrow ridge
+in the gap: at 6 mm the flap does not settle above 27 deg, at 12 mm it
+separates from 27 deg, and the best of either is 7 to 10% lower.
+
+`acceptance.py` then ran Design's way: 150 estimate trials (the estimate's
+best: flap 26.0 deg, gap 10.4 mm), then `optimise.refine` for 60 minutes on
+6 cores (28 RANS runs) from seeds 2, 4 and 6 deg clear of the estimate's
+separation line. Its pick: flap 29.6 deg, gap 10.6 mm, Cl 2.084, converged
+without massive separation, 1.5% above the grid's best (it lies between grid
+points). The test asks for no more than 2% short: **pass**
+(`acceptance.json`). The estimate alone would have stopped at 26 deg, about
+5% short by the grid.
+
+One problem with two variables; ground effect, three elements and the
+drag-capped goal are still to come. On a two-element design in strong ground
+effect (FX 74 sections, h/c about 0.18), RANS settled on neither the seeds nor
+the starting layout in 4,000 iterations (residual down 0.9 to 3.4 orders, the
+mean still drifting), so Design reported no confirmed design: longer runs or
+an unsteady treatment are needed there.
+

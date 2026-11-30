@@ -242,12 +242,29 @@ def _zerihan_double() -> list[dict]:
     return out
 
 
+def _optimiser() -> list[dict]:
+    """Design's way (estimate, then RANS deciding) against the true RANS optimum of the same problem
+    (docs/validation/optimiser/acceptance.py): passes within 2% of the grid's best."""
+    path = DOCS / "optimiser" / "acceptance.json"
+    if not path.exists():
+        return []
+    out = []
+    for key, r in json.loads(path.read_text()).items():
+        t, p = r["truth_best"], r.get("pick")
+        out.append({"key": key, "name": {"A": "NACA 4412 main and flap: flap angle and gap, most downforce"}.get(key, key),
+                    "truth": t, "pick": p, "shortfall": r.get("shortfall"), "pass": bool(r.get("pass")),
+                    "estimate_best": r.get("estimate_best"), "rans_trials": r.get("rans_trials"),
+                    "minutes": r.get("minutes"), "settings": r.get("settings")})
+    return out
+
+
 def build() -> dict:
     model = su2.DEFAULT_MODEL
     cases = _published(model) + _uiuc() + _zerihan() + _zerihan_double()
     return {"date": datetime.now().isoformat(timespec="seconds"),
             "rule": {"lift": LIFT, "drag": DRAG, "cl_max": CLMAX, "stall_deg": STALL_DEG},
-            "cases": cases, "passed": sum(c["pass"] for c in cases), "limits": list(KNOWN_LIMITS)}
+            "cases": cases, "passed": sum(c["pass"] for c in cases), "limits": list(KNOWN_LIMITS),
+            "optimiser": _optimiser()}
 
 
 def write(path: Path = FILE) -> dict:

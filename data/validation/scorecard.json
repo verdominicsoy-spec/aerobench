@@ -1,5 +1,5 @@
 {
- "date": "2026-11-30T01:28:32",
+ "date": "2026-11-30T02:58:28",
  "rule": {
   "lift": 0.05,
   "drag": 0.2,
@@ -1732,6 +1732,38 @@
    "regime": "As on the car in free air",
    "what": "lift 10% low",
    "evidence": "Zerihan's wing; about 4 points of it his tunnel's walls"
+  }
+ ],
+ "optimiser": [
+  {
+   "key": "A",
+   "name": "NACA 4412 main and flap: flap angle and gap, most downforce",
+   "truth": {
+    "flap": 29.0,
+    "gap": 0.009,
+    "cl": 2.052563108,
+    "points": 54,
+    "usable": 23
+   },
+   "pick": {
+    "flap": 29.61623358725772,
+    "gap": 0.010593882880513366,
+    "cl": 2.084038152,
+    "cd": 0.04746584571
+   },
+   "shortfall": -0.015334507317862123,
+   "pass": true,
+   "estimate_best": {
+    "angle_1": 26.02294528650881,
+    "gap_1": 0.01039984353660422
+   },
+   "rans_trials": 28,
+   "minutes": 60.9,
+   "settings": {
+    "mesh": "quick",
+    "model": "sst-lm",
+    "refine_minutes": 60.0
+   }
   }
  ]
 }

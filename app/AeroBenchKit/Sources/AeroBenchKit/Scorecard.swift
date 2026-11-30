@@ -58,11 +58,29 @@ public struct Scorecard: Decodable, Sendable {
         public let what: String
         public let evidence: String
     }
+    /// The optimiser against the true RANS optimum of a problem (docs/validation/optimiser/acceptance.py).
+    public struct Optimiser: Decodable, Sendable, Identifiable {
+        public struct Design: Decodable, Sendable {
+            public let flap: Double
+            public let gap: Double
+            public let cl: Double
+        }
+        public let key: String
+        public let name: String
+        public let truth: Design
+        public let pick: Design?
+        public let shortfall: Double?
+        public let pass: Bool
+        public let ransTrials: Int?
+        public let minutes: Double?
+        public var id: String { key }
+    }
     public let date: String
     public let rule: Rule
     public let cases: [Case]
     public let passed: Int
     public let limits: [Limit]
+    public let optimiser: [Optimiser]?
 
     public static func decode(resultFile data: Data) throws -> Scorecard {
         struct Wrapper: Decodable { let data: Scorecard }

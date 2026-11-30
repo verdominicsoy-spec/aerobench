@@ -82,3 +82,15 @@ def test_double_element_wing_is_scored_by_height(tmp_path, monkeypatch):
     monkeypatch.setattr(scorecard, "DOCS", tmp_path)
     (c,) = scorecard._zerihan_double()
     assert [p["pass"] for p in c["points"]] == [True, False] and not c["pass"]
+
+
+def test_build_includes_the_optimiser_acceptance(tmp_path, monkeypatch):
+    import json
+    d = tmp_path / "optimiser"
+    d.mkdir()
+    (d / "acceptance.json").write_text(json.dumps({"A": {
+        "truth_best": {"flap": 29.0, "gap": 0.009, "cl": 2.05}, "pick": {"flap": 29.6, "gap": 0.0106, "cl": 2.08},
+        "shortfall": -0.015, "pass": True}}))
+    monkeypatch.setattr(scorecard, "DOCS", tmp_path)
+    (o,) = scorecard.build()["optimiser"]
+    assert o["pass"] and o["pick"]["cl"] == 2.08 and o["truth"]["cl"] == 2.05
