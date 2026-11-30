@@ -1029,7 +1029,8 @@ struct CFDResults: View {
                         Text(note).font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(r.limitCaveats(chords: lab.wing.elements.map(\.chord),
-                                           groundHc: lab.wing.rideHeight.map { $0 / lab.wing.refChord }), id: \.self) { note in
+                                           groundHc: lab.wing.rideHeight.map { $0 / lab.wing.refChord },
+                                           span: lab.wing.span), id: \.self) { note in
                         Text(note).font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                     }
                     if let cd = r.cdLaminar {

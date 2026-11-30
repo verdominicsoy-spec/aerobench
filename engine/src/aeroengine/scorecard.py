@@ -42,6 +42,12 @@ KNOWN_LIMITS: list[dict] = [
      "evidence": "30P30N: +5.6% at 21.3 deg, no steady answer at 23.3 deg; fully turbulent SST within 1%"},
     {"regime": "As on the car, very close to the ground (h/c under 0.08)",
      "what": "the run does not settle", "evidence": "Zerihan's wing at h/c 0.067"},
+    {"regime": "As on the car: multi-element wings of aspect ratio under 4 over a ground",
+     "what": "lift 9 to 47% high and drag 40 to 120% high, worse nearer the ground",
+     "evidence": "Zerihan's double-element wing (AR 2.9, Re 0.75 million), low flap at h/c 0.59 to 0.11. The run "
+                 "reports the mid-span section's Cl for the whole wing; spanwise strips on the same RANS put the "
+                 "wing 12% high at h/c 0.263 (not 26%) with the tip right, and the section itself reads about 10% "
+                 "high there (docs/validation/ground-double)"},
     {"regime": "As on the car in free air", "what": "lift 10% low",
      "evidence": "Zerihan's wing; about 4 points of it his tunnel's walls"},
 ]

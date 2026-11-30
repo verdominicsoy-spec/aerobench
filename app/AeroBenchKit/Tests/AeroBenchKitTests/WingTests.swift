@@ -616,6 +616,12 @@ final class WingRansResultTests: XCTestCase {
         // Very close to the ground.
         XCTAssertTrue(try run(cl: -1.7, re: 4.5e5).limitCaveats(chords: [0.22], groundHc: 0.06).contains { $0.contains("ground") })
         XCTAssertTrue(try run(cl: -1.7, re: 4.5e5).limitCaveats(chords: [0.22], groundHc: 0.2).isEmpty)
+        // As on the car, two or more elements, aspect ratio under 4, over a ground: reads high.
+        let car = #"{"alpha_effective": 3.7, "induced_angle": 3.7, "aspect_ratio_effective": 3.9, "ground_factor": 0.7, "solves": 2, "converged": true, "cd_induced": 0.1, "span": 1.1, "endplate": 0.17}"#
+        XCTAssertTrue(try run(cl: -2.2, re: 7.5e5, finite: car).limitCaveats(chords: [0.22, 0.17], groundHc: 0.26, span: 1.1)
+            .contains { $0.contains("aspect ratio") })
+        XCTAssertFalse(try run(cl: -2.2, re: 7.5e5, finite: car).limitCaveats(chords: [0.15, 0.1], groundHc: 0.26, span: 1.1)
+            .contains { $0.contains("aspect ratio") })  // AR 4.4
     }
 
     /// A run as on the car already holds the 3D lift and induced drag: the car gets it as it is, not scaled again.

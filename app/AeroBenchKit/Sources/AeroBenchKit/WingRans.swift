@@ -190,7 +190,7 @@ public struct WingRansResult: Codable, Equatable, Sendable {
     /// The scorecard's known limits this run falls in (aeroengine/scorecard.py KNOWN_LIMITS): where
     /// RANS has been checked against the tunnel and lands outside ±5% lift or ±20% drag.
     /// chords: the elements' chords in order; groundHc: ride height over the total chord, nil in free air.
-    public func limitCaveats(chords: [Double], groundHc: Double?) -> [String] {
+    public func limitCaveats(chords: [Double], groundHc: Double?, span: Double? = nil) -> [String] {
         var out: [String] = []
         let longest = chords.max() ?? 0
         let slat = chords.count > 1 && (chords.first ?? 0) < 0.5 * longest
@@ -202,6 +202,9 @@ public struct WingRansResult: Codable, Equatable, Sendable {
         }
         if let h = groundHc, h < 0.08 {
             out.append("Very close to the ground (h/c under 0.08): on Zerihan's wing at h/c 0.067 the run did not settle; treat the number as unchecked.")
+        }
+        if finite != nil, groundHc != nil, chords.count > 1, let b = span, b / chords.reduce(0, +) < 4 {
+            out.append("As on the car, a multi-element wing of aspect ratio under 4 over a ground: Zerihan's double-element wing (AR 2.9) read 9 to 47% high on lift and 40 to 120% high on drag. The Cl here is the mid-span section's, and on so short a wing the tips carry much less (about 14% less on average there).")
         }
         if finite != nil, groundHc == nil {
             out.append("As on the car in free air: Zerihan's wing read 10% low there (about 4 points of it his tunnel's walls).")
