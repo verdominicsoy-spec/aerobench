@@ -1,5 +1,5 @@
 {
- "date": "2026-11-30T04:17:37",
+ "date": "2026-11-30T04:17:43",
  "rule": {
   "lift": 0.05,
   "drag": 0.2,
@@ -215,7 +215,7 @@
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": "no converged RANS answer at -2.68, -1.02, 14.74, 16.38 deg"
+   "why": "no converged RANS answer at -2.68 deg, -1.02 deg, 14.74 deg, 16.38 deg"
   },
   {
    "key": "uiuc-e423",
@@ -451,7 +451,7 @@
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": "no converged RANS answer at -5.87, -4.54 deg"
+   "why": "no converged RANS answer at -5.87 deg, -4.54 deg"
   },
   {
    "key": "uiuc-s1210",
@@ -629,7 +629,7 @@
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": "no converged RANS answer at -5.1, -4.1 deg"
+   "why": "no converged RANS answer at -5.1 deg, -4.1 deg"
   },
   {
    "key": "uiuc-e387",
@@ -727,7 +727,7 @@
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": "no converged RANS answer at -5.46, -3.93, -2.24 deg"
+   "why": "no converged RANS answer at -5.46 deg, -3.93 deg, -2.24 deg"
   },
   {
    "key": "uiuc-clarky",
@@ -1033,7 +1033,7 @@
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": "no converged RANS answer at -6.23, -5.2, -4.13, 12.32, 13.3 deg"
+   "why": "no converged RANS answer at -6.23 deg, -5.2 deg, -4.13 deg, 12.32 deg, 13.3 deg"
   },
   {
    "key": "uiuc-sa7038",
@@ -1211,7 +1211,7 @@
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": "no converged RANS answer at -5.86, -4.76 deg"
+   "why": "no converged RANS answer at -5.86 deg, -4.76 deg"
   },
   {
    "key": "uiuc-sd7062",
@@ -1747,7 +1747,7 @@
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": "no converged RANS answer at 0.106 deg"
+   "why": "no converged RANS answer at h/c 0.106"
   }
  ],
  "passed": 6,

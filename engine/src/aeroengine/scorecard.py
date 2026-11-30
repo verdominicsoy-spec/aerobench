@@ -77,7 +77,7 @@ def _verdict(points: list[dict], missing: list[float], cl_max: dict | None, wher
     drag_pass = None if not drags else (not missing and all(abs(d) <= DRAG for d in drags))
     why = None
     if missing:
-        why = f"no converged RANS answer at {', '.join(f'{a:g}' for a in missing)} deg"
+        why = f"no converged RANS answer at {', '.join(where(a) for a in missing)}"
     elif not points:
         why = "no converged RANS answer in the attached range"
     elif cl_max is not None and not cl_max["pass"]:
