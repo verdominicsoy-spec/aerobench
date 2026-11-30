@@ -686,3 +686,47 @@ def test_a_study_starts_from_the_drawn_wing_even_just_outside_a_bound(tmp_path):
     evaluate, _ = _fake()
     out = optimise.run(_starter(), spec, evaluate, tmp_path / "s.db", "s", tmp_path / "work")
     assert out["trials"][0]["params"] == pytest.approx({"angle_1": 25.0, "gap_1": 0.0119}, abs=1e-6)
+
+
+def test_least_drag_for_downforce_scores_cda():
+    from aeroengine.wing.optimise import CarScore, Spec, score
+
+    car = CarScore(1.2, 0.25, 1.0, 0.44, base=None, axles=None, cla_target=0.5)
+    w = _wing(chord=0.44)
+    cla, cda, _ = car.wing(2.0, 0.05, w)
+    assert cla > 0.5
+    spec = Spec([_var()], objective="min_cda_cla_target", car=car)
+    assert spec.direction == "minimize"
+    value, ok = score(spec, 2.0, 0.05, w)
+    assert ok and value == pytest.approx(cda)
+
+
+def test_least_drag_short_of_target_penalised():
+    from aeroengine.wing.optimise import CarScore, Spec, score
+
+    w = _wing(chord=0.44)
+    cla, cda, _ = CarScore(1.2, 0.25, 1.0, 0.44, None, None).wing(2.0, 0.05, w)
+    car = CarScore(1.2, 0.25, 1.0, 0.44, None, None, cla_target=cla / 0.9)
+    value, ok = score(Spec([_var()], objective="min_cda_cla_target", car=car), 2.0, 0.05, w)
+    assert not ok and value > cda
+
+
+def test_least_drag_target_unreachable_has_no_best(tmp_path):
+    from aeroengine.wing.optimise import CarScore, Spec
+
+    car = CarScore(1.2, 0.25, 1.0, 0.44, None, None, cla_target=50.0)
+    spec = Spec([Variable(1, "angle", 15.0, 45.0)], objective="min_cda_cla_target", car=car, trials=6,
+                solver="estimate", seed=1)
+
+    def evaluate(wing, folder):
+        return {"cl": -2.0, "cd": 0.05, "converged": True, "reason": None}
+
+    out = optimise.run(_starter(), spec, evaluate, tmp_path / "s.db", "s", tmp_path)
+    assert out["best"] is None and all(not t["feasible"] for t in out["trials"] if t["state"] == "complete")
+
+
+def test_least_drag_needs_target():
+    from aeroengine.wing.optimise import CarScore, Spec
+
+    with pytest.raises(EngineError, match="downforce target"):
+        Spec([_var()], objective="min_cda_cla_target", car=CarScore(1.2, 0.25, 1.0, 0.44, None, None))

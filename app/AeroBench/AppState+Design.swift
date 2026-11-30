@@ -63,6 +63,7 @@ extension AppState {
         }
         p["cda_cap"] = .double(d.cdaCap)
         p["rear_target"] = .double(d.rearTarget / 100)
+        p["cla_target"] = .double(d.claTarget ?? 1.0)
         p["trials"] = .int(lab.optimise.trials)
         p["sampler"] = .string(lab.optimise.sampler)
         p["checks"] = .int(settings.su2Executable == nil ? 0 : d.checks)

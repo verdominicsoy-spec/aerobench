@@ -33,6 +33,7 @@ OBJECTIVES = {
     "max_cla": "Most downforce (ClA)",
     "max_efficiency": "Best efficiency (ClA/CdA)",
     "max_cla_cda_cap": "Most downforce under a drag limit",
+    "min_cda_cla_target": "Least drag for a downforce",
     "balance": "Hit an aero balance",
     "max_cl": "Most downforce (lift, upright)",
     "max_ld": "Best L/D (2D section)",
@@ -98,6 +99,7 @@ class CarScore:
     axles: tuple[float, float] | None
     cda_cap: float | None = None
     rear_target: float | None = None
+    cla_target: float | None = None  # min_cda_cla_target: the downforce (ClA, m2; the car's with a base) to reach
 
     def wing(self, load: float, cd: float, wing: Wing) -> tuple[float, float, float]:
         """ClA and CdA of this wing on its own total chord, and its centre of pressure
@@ -146,8 +148,11 @@ class Spec:
             raise EngineError("the drag cap objective needs a Cd cap above zero")
         if self.objective == "min_cd_cl_target" and not (self.cl_target and self.cl_target > 0):
             raise EngineError("the downforce target objective needs a target Cl above zero")
-        if self.objective in ("max_cla", "max_efficiency", "max_cla_cda_cap", "balance") and self.car is None:
+        if self.objective in ("max_cla", "max_efficiency", "max_cla_cda_cap", "balance", "min_cda_cla_target") \
+                and self.car is None:
             raise EngineError(f"the {self.objective} goal needs the wing's span and 3D settings")
+        if self.objective == "min_cda_cla_target" and not (self.car and self.car.cla_target and self.car.cla_target > 0):
+            raise EngineError("the least-drag goal needs a downforce target (ClA) above zero")
         if self.objective == "max_cla_cda_cap" and not (self.car and self.car.cda_cap and self.car.cda_cap > 0):
             raise EngineError("the drag limit goal needs a CdA limit above zero")
         if self.objective == "balance" and not (self.car and self.car.base and self.car.axles
@@ -185,7 +190,7 @@ class Spec:
 
     @property
     def direction(self) -> str:
-        return "minimize" if self.objective in ("min_cd_cl_target", "min_lap_time") else "maximize"
+        return "minimize" if self.objective in ("min_cd_cl_target", "min_cda_cla_target", "min_lap_time") else "maximize"
 
 
 def score(spec: Spec, load: float, cd: float, wing: Wing | None = None,
@@ -197,7 +202,7 @@ def score(spec: Spec, load: float, cd: float, wing: Wing | None = None,
     None for RANS), which costs load within MARGIN of the line."""
     if margin is not None and margin < MARGIN:
         load -= abs(load) * MARGIN_COST * ((MARGIN - margin) / MARGIN) ** 2
-    if spec.objective in ("max_cla", "max_efficiency", "max_cla_cda_cap", "balance"):
+    if spec.objective in ("max_cla", "max_efficiency", "max_cla_cda_cap", "balance", "min_cda_cla_target"):
         if wing is None:
             raise EngineError(f"the {spec.objective} goal scores a wing, not bare coefficients")
         car = spec.car
@@ -212,6 +217,10 @@ def score(spec: Spec, load: float, cd: float, wing: Wing | None = None,
                 # add a plain wing's induced drag, CL^2 / (pi AR) on span x chord = ClA^2 / (pi b^2).
                 drag += cla**2 / (np.pi * car.span**2)  # type: ignore[union-attr]
             return total / max(drag, 1e-9), True
+        if spec.objective == "min_cda_cla_target":
+            drag = n.get("car_cda", n["cda"])
+            short = max(0.0, 1 - n.get("car_cla", cla) / car.cla_target)  # type: ignore[union-attr,operator]
+            return drag + PENALTY * short * abs(drag), short == 0
         if spec.objective == "max_cla_cda_cap":
             over = max(0.0, n.get("car_cda", n["cda"]) / car.cda_cap - 1)  # type: ignore[union-attr,operator]
             return cla - PENALTY * over, over == 0

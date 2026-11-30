@@ -47,6 +47,10 @@ struct DesignCard: View {
                 NumberField(label: "Wing CdA at most", unit: "m²",
                             value: Binding(get: { lab.design.cdaCap }, set: { lab.design.cdaCap = max($0, 0.01) }))
             }
+            if d.goal == .minCdaClaTarget {
+                NumberField(label: "Downforce ClA at least", unit: "m²",
+                            value: Binding(get: { lab.design.claTarget ?? 1.0 }, set: { lab.design.claTarget = max($0, 0.01) }))
+            }
             if d.goal == .balance {
                 NumberField(label: "Rear share", unit: "%", value: Binding(get: { lab.design.rearTarget },
                                                                          set: { lab.design.rearTarget = min(max($0, 0), 100) }))

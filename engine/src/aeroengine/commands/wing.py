@@ -573,7 +573,8 @@ def wing_design(ctx: JobContext) -> dict:
         base=(float(car_raw["base_cla"]), float(car_raw["base_cda"]), float(car_raw["base_rear_cla"])) if car_raw else None,
         axles=(float(car_raw["axle_front"]), float(car_raw["axle_rear"])) if car_raw else None,
         cda_cap=None if p.get("cda_cap") is None else float(p["cda_cap"]),
-        rear_target=None if p.get("rear_target") is None else float(p["rear_target"]))
+        rear_target=None if p.get("rear_target") is None else float(p["rear_target"]),
+        cla_target=None if p.get("cla_target") is None else float(p["cla_target"]))
     checks = int(p.get("checks", 3))
     study_p = {**{k: v for k, v in p.items() if k not in ("variables", "start", "box", "car")}, **flow,
                "objective": goal, "solver": "estimate", "check": checks, "until_pass": False,

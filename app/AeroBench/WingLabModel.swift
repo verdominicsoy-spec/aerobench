@@ -408,7 +408,7 @@ final class WingLabModel {
     /// The Design card's goals, by the engine's keys.
     enum DesignGoal: String, Codable, CaseIterable, Identifiable {
         case maxCla = "max_cla", maxEfficiency = "max_efficiency", minLapTime = "min_lap_time"
-        case maxClaCdaCap = "max_cla_cda_cap", balance = "balance"
+        case maxClaCdaCap = "max_cla_cda_cap", minCdaClaTarget = "min_cda_cla_target", balance = "balance"
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -416,6 +416,7 @@ final class WingLabModel {
             case .maxEfficiency: "Best efficiency"
             case .minLapTime: "Fastest lap"
             case .maxClaCdaCap: "Downforce under a drag limit"
+            case .minCdaClaTarget: "Least drag for a downforce"
             case .balance: "Hit a balance"
             }
         }
@@ -428,6 +429,7 @@ final class WingLabModel {
         var checks = 3  // RANS on the best this many
         var cdaCap = 1.5  // m², the drag limit (the car's with a base car, else the wing's)
         var rearTarget = 55.0  // %, the balance goal's rear share
+        var claTarget: Double?  // m², the least-drag goal's downforce (the car's with a base car); optional so older projects open
     }
     var design = DesignSetup()
     var designRun: JobItem?  // the Design card's wing-design job
