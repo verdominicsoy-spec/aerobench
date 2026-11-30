@@ -36,6 +36,21 @@ Where it comes from, at h/c 0.263 (low flap):
 - The same strips on the single-element wing (AR 4.9, ../ground-3d/strips.json) read 1 to 5% low from
   h/c 0.448 to 0.134, against +2% for the mid-span number used now: both inside ±5%.
 
+The strips at all three low-flap heights (`strips.json`; 2D runs at 0.592 and 0.106 did not fully settle):
+
+| h/c | strips CL | on car | balance | 2D at the full angle |
+|---|---|---|---|---|
+| 0.592 | 1.424 (+10%) | 1.411 (+9%) | 1.296 | 2.207 (main 1.764, flap 0.443) |
+| 0.263 | 1.956 (+12%) | 2.204 (+26%) | 1.751 | 2.916 (main 2.378, flap 0.538) |
+| 0.106 | 3.552 (+47%) | 3.555 (+47%) | 2.418 | 3.566 (main 3.039, flap 0.527) |
+
+So strips are only part of it. Close to the ground the section itself reads far too high: at h/c 0.106
+the 2D run and the run at +2.9 deg give the same Cl (3.57 and 3.56), neither settled, against about 3.0
+at mid-span in the thesis. That is the main element (3.04 in 2D against about 2.45 measured at mid-span),
+where the thesis finds the flow near the main element's trailing edge separating as the ground closes in
+(its "type b" flow below h/c 0.171). Steady RANS holds that flow attached. A known limit until an
+unsteady or better-separating model is tried.
+
 Not changed yet: making the run as on the car report the strips' span average shifts every on-car number
 by 5 to 15% on short wings, so it waits for Dominic's call. Until then the accuracy window lists it as a
 known limit and Wing Lab's RANS panel warns on a multi-element wing of aspect ratio under 4 over a ground.
