@@ -371,13 +371,14 @@ def _study(ctx: JobContext, p: dict, base, variables, sections, car=None, span=(
     if p.get("finite"):
         _three_d_already(spec)
     checks = int(p.get("check", 0)) if spec.solver == "estimate" else 0
+    refine_minutes = float(p.get("refine_minutes", 0) or 0) if spec.solver == "estimate" else 0.0
     if spec.solver == "estimate":
         spec.parallel = 1  # a trial takes a fraction of a second
     storage = p.get("storage")
     if not storage:
         raise EngineError("params.storage must be the study file (.db) in the project")
     su2_hint = p.get("su2") or ctx.options.su2_path
-    if spec.solver == "rans" or checks:
+    if spec.solver == "rans" or checks or refine_minutes:
         rans.su2.find_su2(su2_hint)  # fail now, not in every trial
     check_air(float(p.get("rho", 1.225)), float(p.get("mu", 1.81e-5)))
     flow = {k: p[k] for k in ("speed", "rho", "mu", "alpha", "model", "mesh", "transition", "n_crit",
@@ -427,7 +428,8 @@ def _study(ctx: JobContext, p: dict, base, variables, sections, car=None, span=(
         calibrate.start()
         ctx.emit.log("calibrating: one RANS run of the starting wing alongside the estimate study")
     out = optimise.run(base, spec, evaluate, path, name, ctx.scratch_dir,
-                       (lambda pct, msg: emit(pct * (0.5 if checks else 1.0), msg)), ctx.emit.log, keep_runs=False,
+                       (lambda pct, msg: emit(pct * (0.5 if checks or refine_minutes else 1.0), msg)), ctx.emit.log,
+                       keep_runs=False,
                        info={"solver": spec.solver, "mesh": flow.get("mesh", "fine"), "model": flow.get("model", su2.DEFAULT_MODEL),
                              "speed": flow.get("speed"), "alpha": flow.get("alpha", 0.0)})
     scale = (1.0, 1.0)
@@ -442,7 +444,12 @@ def _study(ctx: JobContext, p: dict, base, variables, sections, car=None, span=(
                          level="warning")
         anchor.update(cl_scale=scale[0], cd_scale=scale[1])
         optimise.record_anchor(path, name, spec, anchor)
-    if checks:
+    if refine_minutes:
+        ctx.emit.log(f"RANS refines the estimate's best for {refine_minutes:g} min: the winner is a RANS answer")
+        out = {**out, "refine": optimise.refine(base, spec, path, name, evaluate_rans, ctx.scratch_dir, refine_minutes,
+                                                progress=lambda pct, msg: emit(50 + 0.5 * pct, f"RANS: {msg}"),
+                                                log=ctx.emit.log)}
+    elif checks:
         out = optimise.check(base, spec, path, name, evaluate_rans, checks, ctx.scratch_dir,
                              lambda pct, msg: emit(50 + 0.5 * pct, msg), ctx.emit.log, scale=scale,
                              until_pass=bool(p.get("until_pass", False)))
@@ -575,9 +582,12 @@ def wing_design(ctx: JobContext) -> dict:
         cda_cap=None if p.get("cda_cap") is None else float(p["cda_cap"]),
         rear_target=None if p.get("rear_target") is None else float(p["rear_target"]),
         cla_target=None if p.get("cla_target") is None else float(p["cla_target"]))
-    checks = int(p.get("checks", 3))
+    # RANS decides the winner: minutes of RANS refinement around the estimate's best (0: estimate only).
+    refine_minutes = float(p.get("refine_minutes", 0) or 0)
+    checks = 0 if refine_minutes else int(p.get("checks", 0))
     study_p = {**{k: v for k, v in p.items() if k not in ("variables", "start", "box", "car")}, **flow,
                "objective": goal, "solver": "estimate", "check": checks, "until_pass": False,
+               "refine_minutes": refine_minutes,
                # No calibration run: it meshes in a thread beside the study, and gmsh started again on the
                # main thread for the checks then crashes (in its OpenMP start-up); the app's Study runs none either.
                "anchor": False, "ref_chord": ref, "ride_height": base.ride_height,
@@ -591,7 +601,16 @@ def wing_design(ctx: JobContext) -> dict:
     trials = {t["number"]: t for t in out["trials"]}
     keep = ("cla", "cda", "cla_cda", "car_cla", "car_cda", "rear_share")
     finalists = []
-    if checks:
+    estimate_study = None
+    if "refine" in out:
+        r = out.pop("refine")
+        estimate_study, out = out, r  # the finalists are trials of the RANS study
+        for t in optimise.distinct_best(r["trials"], spec, FINALISTS):
+            finalists.append({"number": t["number"], "params": t["params"], "estimate_value": None,
+                              **{k: t.get(k) for k in keep}, "from": "RANS", **where(t["params"]),
+                              "rans": {"cl": t.get("cl"), "cd": t.get("cd"), "converged": True, "separated": False,
+                                       "reason": None, "value": t["value"], "feasible": True}})
+    elif checks:
         for c in out["checks"]:
             t = trials.get(c["number"])
             if t is None:
@@ -615,6 +634,7 @@ def wing_design(ctx: JobContext) -> dict:
     for e, b in zip(shown, base.elements):  # where the base wing sits now (moved to its ride height)
         e["leading_edge"], e["coords"] = b.leading_edge.tolist(), b.placed().tolist()
     return {"base": {"elements": shown, "ride_height": base.ride_height}, "study": out, "finalists": finalists,
+            "estimate_study": estimate_study, "checked": estimate_study is not None or bool(checks),
             "goal": goal, "box": list(box), "finite": p.get("finite")}  # finite: trial numbers are already 3D
 
 

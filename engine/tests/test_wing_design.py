@@ -244,3 +244,25 @@ def test_a_canvas_wing_still_searches_sections(engine, tmp_path):
     assert code == 0, out
     kinds = [v["kind"] for v in out["study"]["spec"]["variables"]]
     assert "airfoil" in kinds
+
+
+def test_design_without_su2_is_estimate_only(engine, tmp_path):
+    code, _, out = _design(engine, tmp_path, "est", trials=20)
+    assert code == 0, out
+    assert out["checked"] is False and out["estimate_study"] is None
+    assert out["finalists"] and not any(x["from"] == "RANS" for x in out["finalists"])
+
+
+@pytest.mark.skipif(not __import__("os").environ.get("AEROBENCH_SU2") and not __import__("shutil").which("SU2_CFD"),
+                    reason="SU2 not found")
+def test_design_refined_by_rans_is_a_rans_answer(engine, tmp_path):
+    code, events, out = _design(engine, tmp_path, "refine", timeout=2400, trials=60, seed=5, refine_minutes=2,
+                                mesh="quick", model="sa", iterations=1200, cores=4)
+    assert code == 0, out
+    assert out["checked"] is True and out["estimate_study"]["trials"]
+    f = out["finalists"]
+    assert f, [e.get("msg") for e in events if e.get("type") == "log"][-12:]
+    assert all(x["from"] == "RANS" and x["rans"]["value"] is not None for x in f)
+    numbers = {t["number"] for t in out["study"]["trials"]}
+    assert all(x["number"] in numbers for x in f)  # the app places a finalist from the study's trial
+    assert [x["rans"]["value"] for x in f] == sorted((x["rans"]["value"] for x in f), reverse=True)

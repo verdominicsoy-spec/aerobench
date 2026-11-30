@@ -12,8 +12,8 @@ struct DesignCard: View {
         let d = lab.design
         let running = lab.designRun.map { !$0.status.isFinished } ?? false
         SnellSection("Design", footer: (app.designFrame.onCar ? "Fills the car's rules box for this end. " : "Fills Wing Lab's rules box. ")
-                   + (d.checks == 0 ? "No RANS: the finalists are the estimate's best, unchecked."
-                                    : "The estimate shortlists; RANS picks: a finalist counts only if it converges and stays attached.")) {
+                   + (d.ransMinutes == 0 ? "No RANS: the finalists are the estimate's best, unchecked."
+                                         : "The estimate finds the region; RANS searches it and decides: every finalist is a RANS answer that converged and stayed attached.")) {
             HStack(spacing: Snell.Space.s2) {
                 chip(lab.wing.rulesFor == .front ? "Front wing" : "Rear wing") {
                     Button("Front wing") { lab.edit("Make Front Wing") { $0.switchRules(to: .front) } }
@@ -36,10 +36,13 @@ struct DesignCard: View {
                     }
                 }
                 .help("Hit a balance needs a 3D car: car runs are 2D")
-                chip(d.checks == 0 ? "No RANS check" : "RANS on best \(d.checks)") {
-                    Button("No RANS check") { lab.design.checks = 0 }
-                    ForEach([1, 3, 5], id: \.self) { n in Button("RANS on best \(n)") { lab.design.checks = n } }
+                chip(d.ransMinutes == 0 ? "No RANS" : "RANS \(Self.duration(d.ransMinutes))") {
+                    Button("No RANS (estimate only)") { lab.design.refineMinutes = 0 }
+                    ForEach([30.0, 60, 120, 240, 480], id: \.self) { m in
+                        Button("RANS for \(Self.duration(m))") { lab.design.refineMinutes = m }
+                    }
                 }
+                .help("How long RANS searches around the estimate's best. Longer finds a better wing.")
                 Button { more.toggle() } label: { Label("More", systemImage: "slider.horizontal.3") }
                     .popover(isPresented: $more) { moreSettings.padding(Snell.Space.s4).frame(width: 300) }
             }
@@ -71,15 +74,25 @@ struct DesignCard: View {
 
     private var timeText: String {
         let lab = app.wingLab
-        let checks = app.settings.su2Executable == nil ? 0 : lab.design.checks
-        let minutes = Double(lab.optimise.trials) * 0.4 / 60 + Double(checks + (checks > 0 ? 1 : 0)) * 2.5
-        return String(format: "about %.0f min", max(minutes.rounded(), 1)) + (checks > 0 ? ", then RANS" : "")
+        let rans = app.settings.su2Executable == nil ? 0 : lab.design.ransMinutes
+        let minutes = Double(lab.optimise.trials) * 0.4 / 60 + rans
+        return "about " + Self.duration(max(minutes.rounded(), 1)) + (rans > 0 ? ", most of it RANS" : "")
     }
 
     @ViewBuilder private func finalists(_ r: WingDesignResult) -> some View {
         let lab = app.wingLab
         let car = r.finalists.contains { $0.carCla != nil }
-        if r.finalists.isEmpty {
+        if r.finalists.isEmpty, r.checked == true {
+            HStack {
+                Text("RANS found no design that converged and stayed attached near the estimate's best.")
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Search 1 h More") {
+                    lab.design.refineMinutes = lab.design.ransMinutes + 60
+                    app.runDesign()
+                }
+            }
+        } else if r.finalists.isEmpty {
             Text("No design held even in the estimate: every trial separated or broke the box. Try more trials (More), fewer elements, or a higher start.")
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
         }
@@ -87,8 +100,8 @@ struct DesignCard: View {
             HStack {
                 Text("None held in RANS: each separated or did not converge.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                 Spacer()
-                Button("Check 3 More") {
-                    lab.design.checks += 3
+                Button("Search 1 h More") {
+                    lab.design.refineMinutes = lab.design.ransMinutes + 60
                     app.runDesign()
                 }
             }
@@ -127,6 +140,12 @@ struct DesignCard: View {
         if car { s += "   car " + n(f.carCla, "%.2f") + " / " + n(f.carCda, "%.2f") }
         if let r = f.rearShare { s += String(format: "   rear %.0f %%", r * 100) }
         return s + " (\(f.from))"
+    }
+
+    static func duration(_ minutes: Double) -> String {
+        minutes < 60 ? String(format: "%.0f min", minutes)
+            : minutes.truncatingRemainder(dividingBy: 60) == 0 ? String(format: "%.0f h", minutes / 60)
+            : String(format: "%.1f h", minutes / 60)
     }
 
     private func chip<Content: View>(_ title: String, @ViewBuilder _ items: () -> Content) -> some View {

@@ -50,6 +50,19 @@ final class WingDesignTests: XCTestCase {
         XCTAssertEqual(r.base.elements[0].leadingEdge, [0, 0.05])
     }
 
+    func testARefinedDesignSaysItWasCheckedAndKeepsTheEstimateStudy() throws {
+        XCTAssertNil(try WingDesignResult.decode(resultFile: Data(Self.sample.utf8)).checked)  // older results
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(Self.sample.utf8)) as? [String: Any])
+        var data = try XCTUnwrap(json["data"] as? [String: Any])
+        data["estimate_study"] = data["study"]
+        data["checked"] = true
+        json["data"] = data
+        let refined = String(decoding: try JSONSerialization.data(withJSONObject: json), as: UTF8.self)
+        let r = try WingDesignResult.decode(resultFile: Data(refined.utf8))
+        XCTAssertEqual(r.checked, true)
+        XCTAssertEqual(r.estimateStudy?.study, "d")
+    }
+
     func testAFinalistThatMissesItsTargetInRansDoesNotHold() throws {
         // A drag limit or balance missed in RANS: converged, attached, a (penalised) value, but not feasible.
         let missed = Self.sample.replacingOccurrences(of: "\"separated\": false, \"reason\": null, \"value\": 0.88}",

@@ -66,7 +66,8 @@ extension AppState {
         p["cla_target"] = .double(d.claTarget ?? 1.0)
         p["trials"] = .int(lab.optimise.trials)
         p["sampler"] = .string(lab.optimise.sampler)
-        p["checks"] = .int(settings.su2Executable == nil ? 0 : d.checks)
+        p["checks"] = .int(0)
+        p["refine_minutes"] = .double(settings.su2Executable == nil ? 0 : d.ransMinutes)
         p["min_thickness"] = .double(d.minThickness / 100)
         p["min_gap"] = .double(wing.minGap)
         if d.goal == .minLapTime { p["lap"] = try lapObjectiveParams() }
@@ -81,7 +82,7 @@ extension AppState {
         return p
     }
 
-    /// Runs the Design card: a new study, or the last one resumed while nothing but the RANS checks changed.
+    /// Runs the Design card: a new study, or the last one resumed while nothing but the RANS time changed.
     func runDesign() {
         let lab = wingLab
         var params: [String: JSONValue]
@@ -93,6 +94,7 @@ extension AppState {
         }
         var keyed = params
         keyed["checks"] = nil
+        keyed["refine_minutes"] = nil  // more RANS time resumes the same studies
         let key = (try? String(decoding: AeroJSON.encoder().encode(JSONValue.object(keyed)), as: UTF8.self)) ?? UUID().uuidString
         if key != lab.designKey || lab.designName == nil {
             lab.designName = nextDesignName()
