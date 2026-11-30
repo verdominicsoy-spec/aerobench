@@ -44,5 +44,47 @@
    "model": "sst-lm",
    "refine_minutes": 60.0
   }
+ },
+ "G": {
+  "truth_best": {
+   "flap": 21.0,
+   "height": 0.06,
+   "cl": 4.114610554,
+   "points": 36,
+   "usable": 14
+  },
+  "pick": {
+   "height": 0.08067292614495379,
+   "flap": 23.065278037750574,
+   "cl": 3.819912417,
+   "cd": 0.0730429658
+  },
+  "estimate_best": {
+   "height_0": 0.10267917732625377,
+   "angle_1": 24.635052871516354
+  },
+  "seeds": [
+   {
+    "height_0": 0.10267917732625377,
+    "angle_1": 24.635052871516354
+   },
+   {
+    "height_0": 0.09265331790716577,
+    "angle_1": 23.74064364958295
+   },
+   {
+    "height_0": 0.09144076060936446,
+    "angle_1": 21.912024851528173
+   }
+  ],
+  "rans_trials": 56,
+  "minutes": 60.1,
+  "shortfall": 0.0716223645305899,
+  "pass": false,
+  "settings": {
+   "mesh": "quick",
+   "model": "sst-lm",
+   "refine_minutes": 60.0
+  }
  }
 }

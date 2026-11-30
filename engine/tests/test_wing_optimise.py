@@ -853,3 +853,22 @@ def test_refine_resumed_runs_more_trials(tmp_path):
     first = len(calls)
     optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.02, seeds=2)
     assert len(calls) > first
+
+
+def test_refine_follows_a_rans_best_past_its_window(tmp_path):
+    # The estimate peaks at 28 deg, RANS at 18: the first window (about 24-32) holds RANS's best on its
+    # lower edge, so the window moves after it until the best sits inside one (problem G's case).
+    spec = _estimate_study(tmp_path)
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(at=18.0), tmp_path, minutes=5.0,
+                          seeds=2)
+    assert out["winner"]["params"]["angle_1"] < 22.0
+    assert len({t["number"] for t in out["trials"]}) == len(out["trials"])  # windows merged, numbers distinct
+    assert any(t["number"] == out["best"] for t in out["trials"])
+
+
+def test_refine_stays_when_the_best_is_inside_its_window(tmp_path):
+    spec = _estimate_study(tmp_path)
+    calls: list = []
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.0,
+                          seeds=2)
+    assert len(out["windows"]) == 1

@@ -55,6 +55,8 @@ SEPARATED_DRAG = 3.0  # a RANS check with more than this times the estimate's dr
 # (Changing them changes every estimate score: bump estimate.VERSION.)
 MARGIN = 2.0
 MARGIN_COST = 0.5
+EDGE = 0.10  # refine: a RANS best this share of its window from an inner edge makes the window follow it
+MAX_WINDOWS = 6
 DISTINCT = 0.05  # of a variable's range: how far apart two checked designs must be in at least one
 # A RANS trial counts as failed (like one that never settles) when an element stalls from its leading
 # edge or its trailing-edge separation runs over this share of its chord. Less is ordinary on a loaded
@@ -721,36 +723,78 @@ def refine(base: Wing, spec: Spec, storage: Path, name: str, evaluate: Evaluate,
         picked = picked or top[:1]
     if all(top[0]["number"] != p["number"] for p in picked):
         picked.append(top[0])
-    best = picked[0]["params"]
-    variables = []
-    for v in spec.variables:
-        if v.kind == "airfoil":
-            variables.append(v)
-            continue
-        # At least `shrink` of the range, centred on the first seed, and wide enough to hold every seed.
-        width = min(shrink * (v.high - v.low), v.high - v.low)
-        lo = min([best[v.name] - width / 2] + [p["params"][v.name] for p in picked])
-        hi = max([best[v.name] + width / 2] + [p["params"][v.name] for p in picked])
-        lo, hi = max(v.low, lo), min(v.high, hi)
-        if hi - lo < width:  # met a bound: move, do not cut
-            lo, hi = (v.low, v.low + width) if lo <= v.low else (v.high - width, v.high)
-        variables.append(Variable(v.element, v.kind, lo, hi, v.choices))
-    rspec = replace(spec, variables=variables, solver="rans", parallel=1)
-    # Named by its window: the same window resumes (more RANS time), a new one (the estimate's best moved) starts fresh.
-    window = hashlib.sha1(json.dumps(_spec_dict(rspec)["variables"], sort_keys=True).encode()).hexdigest()[:8]
-    try:  # trials a resumed window already ran: the cap is those plus this session's allowance
-        done = sum(t.state.is_finished() for t in optuna.load_study(study_name=f"{name}-rans-{window}",
-                                                                      storage=rdb).trials)
-    except KeyError:
-        done = 0
-    # The deadline ends the session; this cap only bounds it (a RANS run takes well over 30 s).
-    rspec.trials = done + len(picked) + max(1, int(2 * minutes))
-    out = run(base, rspec, evaluate, storage, f"{name}-rans-{window}", workroot, progress, log,
-              seeds=[{k: (p["params"][k] if v.kind == "airfoil" else float(np.clip(p["params"][k], v.low, v.high)))
-                      for v in variables for k in [v.name]} for p in picked],
-              deadline=time.time() + 60 * minutes)
-    winner = next((t for t in out["trials"] if t["number"] == out["best"]), None)
-    return {**out, "winner": winner, "estimate_best": top[0], "seeds": picked}
+    deadline = time.time() + 60 * minutes
+
+    def window(centre: dict, held: list[dict]) -> list[Variable]:
+        variables = []
+        for v in spec.variables:
+            if v.kind == "airfoil":
+                variables.append(v)
+                continue
+            # At least `shrink` of the range, centred on `centre`, and wide enough to hold every seed.
+            width = min(shrink * (v.high - v.low), v.high - v.low)
+            lo = min([centre[v.name] - width / 2] + [p[v.name] for p in held])
+            hi = max([centre[v.name] + width / 2] + [p[v.name] for p in held])
+            lo, hi = max(v.low, lo), min(v.high, hi)
+            if hi - lo < width:  # met a bound: move, do not cut
+                lo, hi = (v.low, v.low + width) if lo <= v.low else (v.high - width, v.high)
+            variables.append(Variable(v.element, v.kind, lo, hi, v.choices))
+        return variables
+
+    def session(variables: list[Variable], starts: list[dict]) -> dict:
+        rspec = replace(spec, variables=variables, solver="rans", parallel=1)
+        # Named by its window: the same window resumes (more RANS time), a new one starts fresh.
+        key = hashlib.sha1(json.dumps(_spec_dict(rspec)["variables"], sort_keys=True).encode()).hexdigest()[:8]
+        try:  # trials a resumed window already ran: the cap is those plus this session's allowance
+            done = sum(t.state.is_finished() for t in optuna.load_study(study_name=f"{name}-rans-{key}",
+                                                                          storage=rdb).trials)
+        except KeyError:
+            done = 0
+        # The deadline ends the session; this cap only bounds it (a RANS run takes well over 30 s).
+        rspec.trials = done + len(starts) + max(1, int(2 * max(0.0, deadline - time.time()) / 60))
+        return run(base, rspec, evaluate, storage, f"{name}-rans-{key}", workroot, progress, log,
+                   seeds=[{k: (p[k] if v.kind == "airfoil" else float(np.clip(p[k], v.low, v.high)))
+                           for v in variables for k in [v.name]} for p in starts], deadline=deadline)
+
+    def pressed(t: dict, variables: list[Variable]) -> dict:
+        """The winner moved one half window past each inner window edge it sits on (empty: inside)."""
+        moved = {}
+        for v, full in zip(variables, spec.variables):
+            if v.kind == "airfoil":
+                continue
+            x, edge = t["params"][v.name], EDGE * (v.high - v.low)
+            if x - v.low < edge and v.low > full.low:
+                moved[v.name] = max(full.low, x - (v.high - v.low) / 2)
+            elif v.high - x < edge and v.high < full.high:
+                moved[v.name] = min(full.high, x + (v.high - v.low) / 2)
+        return moved
+
+    # The first window is centred on the first seed; when RANS's best sits on an inner edge of its window
+    # (RANS's optimum lies past where the estimate put it: problem G, docs/validation/optimiser), the
+    # window recentres on that best with a probe past the edge, while time remains.
+    variables = window(picked[0]["params"], [p["params"] for p in picked])
+    out = session(variables, [p["params"] for p in picked])
+    windows, trials, offset = [_spec_dict(replace(spec, variables=variables))["variables"]], [], 0
+    winner = None
+    for _ in range(MAX_WINDOWS):
+        here = [{**t, "number": t["number"] + offset} for t in out["trials"]]
+        best_here = next((t for t in here if out["best"] is not None and t["number"] == out["best"] + offset), None)
+        trials += here
+        offset += len(out["trials"])
+        better = (lambda a, b: a > b) if spec.direction == "maximize" else (lambda a, b: a < b)
+        if best_here is not None and (winner is None or better(best_here["value"], winner["value"])):
+            winner = best_here
+        move = pressed(best_here, variables) if best_here is not None and best_here is winner else {}
+        if not move or time.time() >= deadline:
+            break
+        log(f"RANS's best sits on its window's edge ({', '.join(f'{k} {winner['params'][k]:.4g}' for k in move)}): "
+            "the window follows it")
+        centre = dict(winner["params"])
+        variables = window(centre, [centre, {**centre, **move}])
+        windows.append(_spec_dict(replace(spec, variables=variables))["variables"])
+        out = session(variables, [{**centre, **move}])
+    return {**out, "trials": trials, "best": None if winner is None else winner["number"], "winner": winner,
+            "estimate_best": top[0], "seeds": picked, "windows": windows}
 
 
 def record_anchor(storage: Path, name: str, spec: Spec, anchor: dict) -> None:

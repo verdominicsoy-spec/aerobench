@@ -357,3 +357,23 @@ the starting layout in 4,000 iterations (residual down 0.9 to 3.4 orders, the
 mean still drifting), so Design reported no confirmed design: longer runs or
 an unsteady treatment are needed there.
 
+
+### Problem G: A's wing over a ground (30 Nov 2026)
+
+Problem A's wing (gap 12 mm) over a moving ground at 15 m/s, with the ride
+height (ground to the lowest point, 40 to 220 mm) and the flap angle (15 to
+36 deg) free, most downforce. `rans_truth.py ... G` ran a 6 by 6 grid (36
+RANS runs, quick mesh, SST-LM). Only 14 converged without massive separation;
+below 80 mm most runs did not settle (residual down 0.8 to 1.7 orders, or
+unsteady). The best usable point: 60 mm, flap 21 deg, Cl 4.115.
+
+First run (60 min, 56 RANS runs): the estimate's best was 103 mm at 24.6 deg,
+so the RANS window (a quarter of each range, centred on the first seed) ran
+80 to 125 mm. RANS's best, 80.7 mm at 23.1 deg (Cl 3.820), sat on the window's
+lower edge: the true optimum lay outside it. 7.2% short: **outside** (the test
+allows 2%).
+
+Fix: when RANS's best sits within 10% of an inner edge of its window, the
+window recentres on it with one probe half a window past the edge, while time
+remains (up to six windows; trials from every window are kept, renumbered).
+`test_refine_follows_a_rans_best_past_its_window` pins it.
