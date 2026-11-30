@@ -1721,3 +1721,40 @@ failed to settle in RANS.
 **Least drag for a downforce** is a Design goal in car terms (car CdA, with
 car ClA at or above the target).
 
+
+**The optimiser against the true RANS optimum.** Problem A (NACA 4412 main and
+flap, flap angle and gap, most downforce) on a grid of 54 RANS runs (SST-LM,
+quick mesh): best a 9 mm gap at 29 deg, Cl 2.053, on a narrow ridge in the
+gap that the estimate cannot see. Design's way (150 estimate trials, then 60
+minutes of RANS refinement on 6 cores, 28 runs) picked 10.6 mm at 29.6 deg,
+Cl 2.084: 1.5% above the grid's best, a pass against the 2% bar. The
+estimate's own best (26 deg) is about 5% short. On a strongly loaded design
+in ground effect (FX 74 sections, h/c about 0.18) RANS settled on nothing in
+4,000 iterations, the starting layout included, and Design says so rather
+than showing an estimate.
+
+**Zerihan's double-element wing, the multi-element case at FS Reynolds
+number.** Geometry from his Tables 3 and 4, CL and CD digitised from Figures
+36b and 38a (docs/validation/ground-double). RANS as on the car reads 9 to
+47% high on lift and 43 to 122% high on drag (low flap, h/c 0.59 to 0.11),
+worse nearer the ground. Two causes found: the run reports the mid-span
+section's Cl for the whole wing, which on a wing of aspect ratio 2.9 is about
+14% above the span average (spanwise strips on the same RANS give +12%
+instead of +26% at h/c 0.263, with the tip as measured); and close to the
+ground the section itself reads far too high (3.57 at h/c 0.106 against about
+3.0 measured at mid-span), where the thesis sees the tip vortex weaken and
+the flow turn unsteady. Reporting the strips' span average is the fix for the
+first; it moves every on-car number on short wings by 5 to 15% and the
+single-element wing from +2% to between -1 and -5%, so it waits for Dominic.
+Both are listed as a known limit, and the RANS panel warns on a multi-element
+wing of aspect ratio under 4 over a ground.
+
+**Final review** (a fresh reviewer over the whole branch): one critical (a
+Design whose estimate found no feasible design showed nothing), three
+important (the card claimed RANS with no SU2 set; Search 1 h More grew the
+saved budget; finalists claimed "attached" through light separation) and two
+minors re-graded important (a resumed RANS search could run nothing; old
+projects saved with no RANS got two hours of it). All fixed with tests.
+Deferred minors: the least-drag message when RANS converges but misses the
+target, "no converged answer" also for angles never run, and section-only
+differences merging in the finalists.
