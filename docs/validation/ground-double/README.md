@@ -46,10 +46,12 @@ The strips at all three low-flap heights (`strips.json`; 2D runs at 0.592 and 0.
 
 So strips are only part of it. Close to the ground the section itself reads far too high: at h/c 0.106
 the 2D run and the run at +2.9 deg give the same Cl (3.57 and 3.56), neither settled, against about 3.0
-at mid-span in the thesis. That is the main element (3.04 in 2D against about 2.45 measured at mid-span),
-where the thesis finds the flow near the main element's trailing edge separating as the ground closes in
-(its "type b" flow below h/c 0.171). Steady RANS holds that flow attached. A known limit until an
-unsteady or better-separating model is tried.
+at mid-span in the thesis. That is the main element (3.04 in 2D against about 2.45 measured at mid-span).
+Why is open. The thesis finds separation on the double element less widespread than on the single, and
+puts its change of flow below h/c 0.171 (low flap; "type b") down to three-dimensional effects: the tip
+vortex weakening and turning highly unsteady (around h/c 0.158). A 2D section, or one section at the
+mid-span's angle, cannot carry that. A known limit until a check on the main element alone in ground
+effect, or a 3D run, says which part is the section and which the tips.
 
 Not changed yet: making the run as on the car report the strips' span average shifts every on-car number
 by 5 to 15% on short wings, so it waits for Dominic's call. Until then the accuracy window lists it as a
