@@ -219,9 +219,32 @@ def _zerihan() -> list[dict]:
     return out
 
 
+def _zerihan_double() -> list[dict]:
+    """Zerihan's double-element wing in ground effect (docs/validation/ground-double): as on the car
+    against the balance's CL and CD at each height, one case per flap deflection."""
+    path = DOCS / "ground-double" / "results.json"
+    if not path.exists():
+        return []
+    res = json.loads(path.read_text())
+    out = []
+    for flap, title in (("datum", "datum flap"), ("low", "flap 8.5 deg less")):
+        rows = sorted((r for r in res.values() if r["flap"] == flap), key=lambda r: -r["hc"])
+        if not rows:
+            continue
+        pts = [{"alpha": r["hc"], "tunnel_cl": r["measured"]["cl"], "tunnel_cd": r["measured"]["cd"], "cl": r["cl"],
+                "cd": r["cd"], "converged": bool(r["converged"]) or bool(r.get("unsteady"))}
+               for r in rows if r["measured"]["cl"] is not None]
+        s = score_points(pts)
+        out.append({"key": f"zerihan-double-{flap}", "name": f"Zerihan's double-element wing, {title}",
+                    "source": "Zerihan 2001 (balance)", "regime": {"re": 7.5e5, "elements": 2,
+                                                                     "ground_hc": min(r["hc"] for r in rows)},
+                    "model": "as on the car, sst-lm fine mesh", "note": "points by height h/c, not angle", **s})
+    return out
+
+
 def build() -> dict:
     model = su2.DEFAULT_MODEL
-    cases = _published(model) + _uiuc() + _zerihan()
+    cases = _published(model) + _uiuc() + _zerihan() + _zerihan_double()
     return {"date": datetime.now().isoformat(timespec="seconds"),
             "rule": {"lift": LIFT, "drag": DRAG, "cl_max": CLMAX, "stall_deg": STALL_DEG},
             "cases": cases, "passed": sum(c["pass"] for c in cases), "limits": list(KNOWN_LIMITS)}

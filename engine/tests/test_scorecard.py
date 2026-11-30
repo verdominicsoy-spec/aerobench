@@ -68,3 +68,17 @@ def test_unsteady_mean_counts_but_unsettled_does_not(tmp_path, monkeypatch):
     monkeypatch.setattr(scorecard, "DOCS", tmp_path)
     cases = {c["key"]: c for c in scorecard._zerihan()}
     assert cases["zerihan-0.448"]["pass"] and not cases["zerihan-0.067"]["pass"]
+
+
+def test_double_element_wing_is_scored_by_height(tmp_path, monkeypatch):
+    import json
+    d = tmp_path / "ground-double"
+    d.mkdir()
+    (d / "results.json").write_text(json.dumps({
+        "low 0.263": {"flap": "low", "hc": 0.263, "cl": 1.70, "cd": 0.105, "converged": True,
+                      "measured": {"cl": 1.75, "cd": 0.12}},
+        "low 0.0655": {"flap": "low", "hc": 0.0655, "cl": 2.30, "cd": 0.17, "converged": True,
+                       "measured": {"cl": 2.588, "cd": 0.1716}}}))
+    monkeypatch.setattr(scorecard, "DOCS", tmp_path)
+    (c,) = scorecard._zerihan_double()
+    assert [p["pass"] for p in c["points"]] == [True, False] and not c["pass"]
