@@ -121,19 +121,26 @@ rounded off), flap 0.0001; NLR 7301 main 0.0002, flap 0.0002 (gap 2.6%) and
 
 ## Headline
 
-| case, point | experiment Cl | estimate | panel | RANS quick (SST) |
-|---|---|---|---|---|
-| NLR 7301 gap 2.6%, alpha 13.1 | 3.141 | 3.158 (+0.6%) | 3.598 (+14%) | 2.965 (-5.6%) |
-| NLR 7301 gap 1.3%, alpha 6.0 | 2.416 | 2.352 (-2.6%) | 2.671 (+11%) | 2.371 (-1.9%) |
-| 30P30N, alpha 8.10 | 3.135 | 3.150 (+0.5%) | 3.777 (+20%) | 3.157 (+0.7%) |
-| 30P30N, alpha 16.21 | 3.976 | 3.999 (+0.6%) | 4.776 (+20%) | 4.023 (+1.2%) |
-| 30P30N, alpha 21.34 (about Cl max) | 4.278 | 4.505 (+5.3%) | 5.360 (+25%) | 4.249 (-0.7%) |
-| 30P30N, alpha 23.28 (past Cl max) | 4.170 | 4.690 (+12%), marked separating | 5.570 (+34%) | 4.221 (+1.2%) |
+| case, point | experiment Cl | estimate | panel | RANS quick (SST) | RANS quick (SST-LM, the app's default) |
+|---|---|---|---|---|---|
+| NLR 7301 gap 2.6%, alpha 13.1 | 3.141 | 3.158 (+0.6%) | 3.598 (+14%) | 2.965 (-5.6%) | 3.221 (+2.6%) |
+| NLR 7301 gap 1.3%, alpha 6.0 | 2.416 | 2.352 (-2.6%) | 2.671 (+11%) | 2.371 (-1.9%) | 2.424 (+0.3%) |
+| 30P30N, alpha 8.10 | 3.135 | 3.150 (+0.5%) | 3.777 (+20%) | 3.157 (+0.7%) | 3.162 (+0.9%) |
+| 30P30N, alpha 16.21 | 3.976 | 3.999 (+0.6%) | 4.776 (+20%) | 4.023 (+1.2%) | 4.056 (+2.0%) |
+| 30P30N, alpha 21.34 (about Cl max) | 4.278 | 4.505 (+5.3%) | 5.360 (+25%) | 4.249 (-0.7%) | 4.518 (+5.6%) |
+| 30P30N, alpha 23.28 (past Cl max) | 4.170 | 4.690 (+12%), marked separating | 5.570 (+34%) | 4.221 (+1.2%) | 4.613 (+11%), not converged |
 
-| case, point | experiment Cd | estimate | RANS quick |
-|---|---|---|---|
-| NLR 7301 gap 2.6%, alpha 13.1 | 0.0445 | 0.0459 (+3%) | 0.0650 (+46%) |
-| NLR 7301 gap 1.3%, alpha 6.0 | 0.0229 | 0.0287 (+25%) | 0.0278 (+21%) |
+| case, point | experiment Cd | estimate | RANS quick (SST) | RANS quick (SST-LM) |
+|---|---|---|---|---|
+| NLR 7301 gap 2.6%, alpha 13.1 | 0.0445 | 0.0459 (+3%) | 0.0650 (+46%) | 0.0410 (-8%) |
+| NLR 7301 gap 1.3%, alpha 6.0 | 0.0229 | 0.0287 (+25%) | 0.0278 (+21%) | 0.0236 (+3%) |
+
+SST-LM, the RANS default since 10 November, run on 29 November 2026 (30P30N;
+the NLR runs are from 10 November): it fixes the NLR drag, but on 30P30N it
+misses Cl max. Its lift keeps climbing past 19 deg, 5.6% high at 21.34 deg,
+and at 23.28 deg it does not converge, where fully turbulent SST finds the
+stall within 1%. Up to 16 deg the two agree within 1%. So on a slatted wing
+near Cl max, check with *Check it fully turbulent too*.
 
 Before the 9 November fixes the 30P30N estimate read 28 to 46% low (2.250,
 2.386, 2.322, 2.295) with the slat's lift negative.
@@ -352,6 +359,8 @@ attached range.
 | UIUC ten sections, quick mesh | | | lift 5.6%, drag 34%, 62% converged |
 | NLR 7301 gap 2.6, 13.1 deg, medium | Cd +50% | Cd +38% | Cl +1.2%, Cd -4.5% (Cd still moving ~1%) |
 | NLR 7301 gap 1.3, 6 deg, medium | Cd +23% | Cd +6% | Cl -0.6%, Cd +5.7%, converged |
+| 30P30N, quick, 8.1 / 16.21 / 21.34 / 23.28 deg | Cl +0.7 / +1.2 / -0.7 / +1.2% | | Cl +0.9 / +2.0 / +5.6 / +11% (last not converged) |
+| UIUC ten sections, fine mesh, app's Tu 1% (29 Nov) | | | lift 4.7%, drag 19%, 87% converged (3.8 h) |
 
 At Re 2.5e6 the transition model is inside 6% on lift and drag with no
 correction; fully turbulent SST needs `cd_laminar` (a flat-plate correction
