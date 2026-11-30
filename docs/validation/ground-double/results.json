@@ -74,5 +74,165 @@
    "cl": 1.296,
    "cd": 0.0931
   }
+ },
+ "low 0.263": {
+  "flap": "low",
+  "hc": 0.263,
+  "cl": 2.2044622399602445,
+  "cd": 0.22899890004102363,
+  "converged": true,
+  "reason": "settled on average: Cl and Cd are the means of the last 327 iterations (Cl swings \u00b10.001 about it)",
+  "unsteady": false,
+  "separation": null,
+  "regions": [
+   {
+    "element": 0,
+    "surface": "upper",
+    "loaded": "suction",
+    "kind": "bubble",
+    "start": 0.6286,
+    "end": 0.8192
+   },
+   {
+    "element": 0,
+    "surface": "lower",
+    "loaded": "pressure",
+    "kind": "leading-edge bubble",
+    "start": 0.0123,
+    "end": 0.0237
+   },
+   {
+    "element": 0,
+    "surface": "lower",
+    "loaded": "pressure",
+    "kind": "leading-edge bubble",
+    "start": 0.0289,
+    "end": 0.0435
+   },
+   {
+    "element": 1,
+    "surface": "upper",
+    "loaded": "suction",
+    "kind": "leading-edge bubble",
+    "start": 0.033,
+    "end": 0.0808
+   },
+   {
+    "element": 1,
+    "surface": "lower",
+    "loaded": "pressure",
+    "kind": "bubble",
+    "start": 0.3995,
+    "end": 0.4804
+   }
+  ],
+  "finite": {
+   "alpha_effective": 3.7,
+   "induced_angle": 3.7,
+   "aspect_ratio_effective": 3.944,
+   "ground_factor": 0.495,
+   "solves": 2,
+   "converged": false,
+   "cd_induced": 0.19415165659255268,
+   "span": 1.1,
+   "endplate": 0.17,
+   "endplate_bottom": null,
+   "planform": 0.3752,
+   "model": "vortex lattice",
+   "stopped": "solve 2 at +4.95\u00b0 did not converge: residual fell 2.7 orders, needs 4.0; Cd still moving (8.5e-03)",
+   "cliff": null,
+   "element_turns": [
+    -1.292,
+    0.942
+   ]
+  },
+  "measured": {
+   "cl": 1.751212523719165,
+   "cd": 0.12007564687975646
+  }
+ },
+ "low 0.106": {
+  "flap": "low",
+  "hc": 0.106,
+  "cl": 3.55460792,
+  "cd": 0.3555871551457158,
+  "converged": false,
+  "reason": "residual fell 2.7 orders, needs 4.0; Cl still moving (2.4e-02 over the last 200 iterations); Cd still moving (4.2e-02)",
+  "unsteady": false,
+  "separation": null,
+  "regions": [
+   {
+    "element": 0,
+    "surface": "upper",
+    "loaded": "suction",
+    "kind": "bubble",
+    "start": 0.643,
+    "end": 0.8235
+   },
+   {
+    "element": 0,
+    "surface": "lower",
+    "loaded": "pressure",
+    "kind": "leading-edge bubble",
+    "start": 0.0122,
+    "end": 0.0275
+   },
+   {
+    "element": 0,
+    "surface": "lower",
+    "loaded": "pressure",
+    "kind": "leading-edge bubble",
+    "start": 0.0327,
+    "end": 0.0474
+   },
+   {
+    "element": 0,
+    "surface": "lower",
+    "loaded": "pressure",
+    "kind": "trailing-edge separation",
+    "start": 0.9397,
+    "end": 1.0
+   },
+   {
+    "element": 1,
+    "surface": "upper",
+    "loaded": "suction",
+    "kind": "leading-edge bubble",
+    "start": 0.0328,
+    "end": 0.0956
+   },
+   {
+    "element": 1,
+    "surface": "lower",
+    "loaded": "pressure",
+    "kind": "bubble",
+    "start": 0.3618,
+    "end": 0.457
+   }
+  ],
+  "finite": {
+   "alpha_effective": 2.937,
+   "induced_angle": 2.937,
+   "aspect_ratio_effective": 3.944,
+   "ground_factor": 0.2815,
+   "solves": 1,
+   "converged": false,
+   "cd_induced": 0.28705371608571584,
+   "span": 1.1,
+   "endplate": 0.17,
+   "endplate_bottom": null,
+   "planform": 0.3752,
+   "model": "vortex lattice",
+   "stopped": "solve 1 at +2.94\u00b0 did not converge: residual fell 2.7 orders, needs 4.0; Cl still moving (2.4e-02 over the last 200 iterations); Cd still moving (4.2e-02)",
+   "cliff": null,
+   "element_turns": [
+    -1.519,
+    1.172
+   ]
+  },
+  "measured": {
+   "cl": 2.4179430894308944,
+   "cd": 0.16047518796992483
+  }
  }
 }

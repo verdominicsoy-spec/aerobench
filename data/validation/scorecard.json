@@ -1,5 +1,5 @@
 {
- "date": "2026-11-30T03:26:43",
+ "date": "2026-11-30T04:17:37",
  "rule": {
   "lift": 0.05,
   "drag": 0.2,
@@ -1717,7 +1717,7 @@
    "regime": {
     "re": 750000.0,
     "elements": 2,
-    "ground_hc": 0.592
+    "ground_hc": 0.106
    },
    "model": "as on the car, sst-lm fine mesh",
    "note": "points by height h/c, not angle",
@@ -1731,13 +1731,23 @@
      "cd": 0.1327754417683423,
      "drag_err": 0.4261594174902502,
      "pass": false
+    },
+    {
+     "alpha": 0.263,
+     "tunnel_cl": 1.751212523719165,
+     "cl": 2.2044622399602445,
+     "lift_err": 0.2588205087058671,
+     "tunnel_cd": 0.12007564687975646,
+     "cd": 0.22899890004102363,
+     "drag_err": 0.9071219351442906,
+     "pass": false
     }
    ],
    "cl_max": null,
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": "drag +42.6% at h/c 0.592"
+   "why": "no converged RANS answer at 0.106 deg"
   }
  ],
  "passed": 6,
