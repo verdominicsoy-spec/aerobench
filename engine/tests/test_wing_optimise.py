@@ -761,8 +761,10 @@ def test_refine_bounds_shrink_around_best(tmp_path):
     out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0)
     best = out["estimate_best"]["params"]["angle_1"]
     v = out["spec"]["variables"][0]
-    assert v["low"] == pytest.approx(max(15.0, best - 3.75)) and v["high"] == pytest.approx(min(45.0, best + 3.75))
-    assert v["high"] - v["low"] == pytest.approx(7.5)
+    assert v["low"] <= best - 3.75 + 1e-9 or v["low"] == 15.0
+    assert v["high"] >= best + 3.75 - 1e-9 or v["high"] == 45.0
+    assert v["high"] - v["low"] >= 7.5 - 1e-9 and 15.0 <= v["low"] and v["high"] <= 45.0
+    assert all(v["low"] <= s["params"]["angle_1"] <= v["high"] for s in out["seeds"])
 
 
 def test_refine_seeds_are_run_first(tmp_path):
@@ -815,6 +817,8 @@ def test_refine_seeds_start_clear_of_the_separation_line(tmp_path):
     out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0, seeds=3)
     first = out["seeds"][0]["params"]["angle_1"]
     assert first <= 28.0 + 1e-9  # margin >= 2
+    angles = [x["params"]["angle_1"] for x in out["seeds"]]
+    assert angles[1] <= 26.0 + 1e-9 and angles[2] <= 24.0 + 1e-9  # the ladder: 4 and 6 deg clear
     assert out["estimate_best"]["params"]["angle_1"] > first  # the edge pick is the estimate's best, run later
     v = out["spec"]["variables"][0]
     assert v["low"] <= first <= v["high"]

@@ -702,8 +702,19 @@ def refine(base: Wing, spec: Spec, storage: Path, name: str, evaluate: Evaluate,
     # The estimate's best sits on its separation line, where RANS most often stalls
     # (docs/validation/optimiser): RANS starts from the best designs MARGIN degrees
     # clear of it, centred there, and runs the estimate's own best after them.
-    clear = [t for t in est["trials"] if t.get("margin") is None or t["margin"] >= MARGIN]
-    picked = distinct_best(clear, spec, seeds) or top[:1]
+    # A ladder of seeds: the best design MARGIN, 2 MARGIN and 3 MARGIN degrees clear (where the estimate
+    # has margins), so RANS has a conservative design to stand on when the estimate's region is wrong
+    # (a two-element design in the box: its best three, 3 deg clear, did not settle in RANS).
+    ladder = [MARGIN * (k + 1) for k in range(seeds)]
+    if all(t.get("margin") is None for t in est["trials"]):
+        picked = distinct_best(est["trials"], spec, seeds)
+    else:
+        picked = []
+        for need in ladder:
+            clear = [t for t in est["trials"] if t.get("margin") is not None and t["margin"] >= need
+                     and all(t["number"] != p["number"] for p in picked)]
+            picked += distinct_best(clear, spec, 1)
+        picked = picked or top[:1]
     if all(top[0]["number"] != p["number"] for p in picked):
         picked.append(top[0])
     best = picked[0]["params"]
@@ -712,9 +723,14 @@ def refine(base: Wing, spec: Spec, storage: Path, name: str, evaluate: Evaluate,
         if v.kind == "airfoil":
             variables.append(v)
             continue
+        # At least `shrink` of the range, centred on the first seed, and wide enough to hold every seed.
         width = min(shrink * (v.high - v.low), v.high - v.low)
-        low = min(max(v.low, best[v.name] - width / 2), v.high - width)
-        variables.append(Variable(v.element, v.kind, low, low + width, v.choices))
+        lo = min([best[v.name] - width / 2] + [p["params"][v.name] for p in picked])
+        hi = max([best[v.name] + width / 2] + [p["params"][v.name] for p in picked])
+        lo, hi = max(v.low, lo), min(v.high, hi)
+        if hi - lo < width:  # met a bound: move, do not cut
+            lo, hi = (v.low, v.low + width) if lo <= v.low else (v.high - width, v.high)
+        variables.append(Variable(v.element, v.kind, lo, hi, v.choices))
     trials = len(picked) + max(0, int(minutes))  # an upper bound: the deadline ends it first
     rspec = replace(spec, variables=variables, solver="rans", trials=trials, parallel=1)
     out = run(base, rspec, evaluate, storage, f"{name}-rans", workroot, progress, log,
