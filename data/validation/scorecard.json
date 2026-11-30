@@ -1,5 +1,5 @@
 {
- "date": "2026-11-30T04:29:54",
+ "date": "2026-11-30T05:35:27",
  "rule": {
   "lift": 0.05,
   "drag": 0.2,
@@ -1709,6 +1709,45 @@
    "drag_pass": null,
    "pass": false,
    "why": "residual fell 1.6 orders, needs 4.0; Cl still moving (7.1e-02 over the last 200 iterations); Cd still moving (4.5e-01)"
+  },
+  {
+   "key": "zerihan-double-datum",
+   "name": "Zerihan's double-element wing, datum flap",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 750000.0,
+    "elements": 2,
+    "ground_hc": 0.119
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "note": "points by height h/c, not angle",
+   "points": [
+    {
+     "alpha": 0.394,
+     "tunnel_cl": 2.0910828625235403,
+     "cl": 2.310193337483871,
+     "lift_err": 0.10478325794124962,
+     "tunnel_cd": 0.19963764258555133,
+     "cd": 0.29347464589773387,
+     "drag_err": 0.47003662283765085,
+     "pass": false
+    },
+    {
+     "alpha": 0.184,
+     "tunnel_cl": 2.712334630350195,
+     "cl": 3.1338742800230257,
+     "lift_err": 0.15541579750371912,
+     "tunnel_cd": 0.25290751879699247,
+     "cd": 0.373549988177483,
+     "drag_err": 0.47702207492427157,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at h/c 0.119"
   },
   {
    "key": "zerihan-double-low",

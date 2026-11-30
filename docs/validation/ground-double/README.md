@@ -21,7 +21,13 @@ Low flap (-8.5 deg), RANS as on the car against the balance:
 | 0.263 | 2.204 | 1.751 | +26% | 0.229 | 0.120 | +91% |
 | 0.106 | 3.555 (not converged) | 2.418 | +47% | 0.356 | 0.160 | +122% |
 
-Datum flap: see `results.json` (running when this was written).
+Datum flap:
+
+| h/c | RANS CL | balance CL | error | RANS CD | balance CD | error |
+|---|---|---|---|---|---|---|
+| 0.394 | 2.310 | 2.091 | +10% | 0.294 | 0.200 | +47% |
+| 0.184 | 3.134 | 2.712 | +16% | 0.374 | 0.253 | +48% |
+| 0.119 | 3.912 (not converged) | 2.921 | +34% | 0.501 | 0.261 | +92% |
 
 Where it comes from, at h/c 0.263 (low flap):
 
