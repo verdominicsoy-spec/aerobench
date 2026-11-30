@@ -48,7 +48,8 @@ def elements(flap: str) -> list[dict]:
 def measured(flap: str, hc: float) -> dict:
     def at(series):
         pts = np.array(sorted(MEASURED[series][SERIES[flap]]))
-        return float(np.interp(hc, pts[:, 0], pts[:, 1])) if pts[0, 0] <= hc <= pts[-1, 0] else None
+        # Inside the digitised range, or within 0.005 of its ends (the heights asked are rounded).
+        return float(np.interp(hc, pts[:, 0], pts[:, 1])) if pts[0, 0] - 0.005 <= hc <= pts[-1, 0] + 0.005 else None
 
     return {"cl": at("cl"), "cd": at("cd")}
 

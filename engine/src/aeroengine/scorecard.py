@@ -71,7 +71,7 @@ def _point(alpha, tcl, tcd, cl, cd) -> dict:
             "pass": abs(le) <= LIFT and (de is None or abs(de) <= DRAG)}
 
 
-def _verdict(points: list[dict], missing: list[float], cl_max: dict | None) -> dict:
+def _verdict(points: list[dict], missing: list[float], cl_max: dict | None, where=lambda a: f"{a:g} deg") -> dict:
     lift_pass = bool(points) and not missing and all(abs(p["lift_err"]) <= LIFT for p in points)
     drags = [p["drag_err"] for p in points if p["drag_err"] is not None]
     drag_pass = None if not drags else (not missing and all(abs(d) <= DRAG for d in drags))
@@ -82,6 +82,11 @@ def _verdict(points: list[dict], missing: list[float], cl_max: dict | None) -> d
         why = "no converged RANS answer in the attached range"
     elif cl_max is not None and not cl_max["pass"]:
         why = cl_max.get("why")
+    elif not (lift_pass and drag_pass is not False):  # the band itself: say where it is worst
+        worst = max(points, key=lambda p: max(abs(p["lift_err"]) / LIFT, abs(p["drag_err"] or 0) / DRAG))
+        what = ("lift", worst["lift_err"]) if abs(worst["lift_err"]) / LIFT >= abs(worst["drag_err"] or 0) / DRAG \
+            else ("drag", worst["drag_err"])
+        why = f"{what[0]} {what[1]:+.1%} at {where(worst['alpha'])}"
     ok = lift_pass and drag_pass is not False and (cl_max is None or cl_max["pass"])
     return {"points": points, "cl_max": cl_max, "lift_pass": lift_pass, "drag_pass": drag_pass, "pass": ok,
             "why": why}
@@ -125,7 +130,7 @@ def score_polar(tunnel: list[tuple], model: list[tuple]) -> dict:
     return _verdict(points, missing, cl_max)
 
 
-def score_points(points: list[dict]) -> dict:
+def score_points(points: list[dict], where=lambda a: f"{a:g} deg") -> dict:
     """Single-angle cases: alpha, tunnel_cl, tunnel_cd (or None), cl, cd, converged."""
     pts, missing = [], []
     for p in points:
@@ -133,7 +138,7 @@ def score_points(points: list[dict]) -> dict:
             pts.append(_point(p["alpha"], p["tunnel_cl"], p.get("tunnel_cd"), p["cl"], p.get("cd")))
         else:
             missing.append(p["alpha"])
-    return _verdict(pts, missing, None)
+    return _verdict(pts, missing, None, where)
 
 
 def _published(model: str) -> list[dict]:
@@ -207,7 +212,7 @@ def _zerihan() -> list[dict]:
         # the balance measures the same time-mean. A run that never settled is not.
         unsteady = str(r.get("reason") or "").startswith("unsteady")
         s = score_points([{"alpha": 0.0, "tunnel_cl": cl, "tunnel_cd": None, "cl": r["cl"], "cd": None,
-                           "converged": bool(r["converged"]) or unsteady}])
+                           "converged": bool(r["converged"]) or unsteady}], where=lambda a: "its height")
         if not (r["converged"] or unsteady):
             s["why"] = r.get("reason") or "not converged"
         elif unsteady:
@@ -234,7 +239,7 @@ def _zerihan_double() -> list[dict]:
         pts = [{"alpha": r["hc"], "tunnel_cl": r["measured"]["cl"], "tunnel_cd": r["measured"]["cd"], "cl": r["cl"],
                 "cd": r["cd"], "converged": bool(r["converged"]) or bool(r.get("unsteady"))}
                for r in rows if r["measured"]["cl"] is not None]
-        s = score_points(pts)
+        s = score_points(pts, where=lambda a: f"h/c {a:g}")
         out.append({"key": f"zerihan-double-{flap}", "name": f"Zerihan's double-element wing, {title}",
                     "source": "Zerihan 2001 (balance)", "regime": {"re": 7.5e5, "elements": 2,
                                                                      "ground_hc": min(r["hc"] for r in rows)},

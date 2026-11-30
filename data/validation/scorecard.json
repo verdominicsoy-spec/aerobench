@@ -1,5 +1,5 @@
 {
- "date": "2026-11-30T02:58:28",
+ "date": "2026-11-30T03:26:43",
  "rule": {
   "lift": 0.05,
   "drag": 0.2,
@@ -865,7 +865,7 @@
    "lift_pass": false,
    "drag_pass": false,
    "pass": false,
-   "why": null
+   "why": "lift +13.4% at 0.14 deg"
   },
   {
    "key": "uiuc-sg6043",
@@ -1547,7 +1547,7 @@
    "lift_pass": false,
    "drag_pass": true,
    "pass": false,
-   "why": null
+   "why": "lift +9.8% at 1.3 deg"
   },
   {
    "key": "zerihan-free",
@@ -1575,7 +1575,7 @@
    "lift_pass": false,
    "drag_pass": null,
    "pass": false,
-   "why": null,
+   "why": "lift -10.2% at its height",
    "note": "unsteady: the mean over whole periods"
   },
   {
@@ -1709,6 +1709,35 @@
    "drag_pass": null,
    "pass": false,
    "why": "residual fell 1.6 orders, needs 4.0; Cl still moving (7.1e-02 over the last 200 iterations); Cd still moving (4.5e-01)"
+  },
+  {
+   "key": "zerihan-double-low",
+   "name": "Zerihan's double-element wing, flap 8.5 deg less",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 750000.0,
+    "elements": 2,
+    "ground_hc": 0.592
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "note": "points by height h/c, not angle",
+   "points": [
+    {
+     "alpha": 0.592,
+     "tunnel_cl": 1.296,
+     "cl": 1.4111051563455,
+     "lift_err": 0.08881570705671288,
+     "tunnel_cd": 0.0931,
+     "cd": 0.1327754417683423,
+     "drag_err": 0.4261594174902502,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "drag +42.6% at h/c 0.592"
   }
  ],
  "passed": 6,
