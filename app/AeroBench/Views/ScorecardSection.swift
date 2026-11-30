@@ -90,10 +90,14 @@ struct ScorecardSection: View {
     }
 
     private func optimiserLine(_ o: Scorecard.Optimiser) -> String {
-        let t = String(format: "best of a RANS grid: flap %.1f°, gap %.1f mm, Cl %.3f", o.truth.flap, o.truth.gap * 1000, o.truth.cl)
+        func d(_ x: Scorecard.Optimiser.Design) -> String {
+            String(format: "flap %.1f°", x.flap) + (x.gap.map { String(format: ", gap %.1f mm", $0 * 1000) } ?? "")
+                + (x.height.map { String(format: ", ride height %.0f mm", $0 * 1000) } ?? "") + String(format: ", Cl %.3f", x.cl)
+        }
+        let t = "best of a RANS grid: " + d(o.truth)
         guard let p = o.pick else { return "Design found no design that held in RANS; " + t }
         let short = o.shortfall.map { String(format: "%+.1f%%", -$0 * 100) } ?? "–"
-        return String(format: "Design's pick: flap %.1f°, gap %.1f mm, Cl %.3f (", p.flap, p.gap * 1000, p.cl) + short + ") against the " + t
+        return "Design's pick: " + d(p) + " (" + short + ") against the " + t
             + (o.ransTrials.map { " · \($0) RANS runs" } ?? "")
     }
 

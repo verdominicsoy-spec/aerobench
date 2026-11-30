@@ -262,7 +262,8 @@ def _optimiser() -> list[dict]:
     out = []
     for key, r in json.loads(path.read_text()).items():
         t, p = r["truth_best"], r.get("pick")
-        out.append({"key": key, "name": {"A": "NACA 4412 main and flap: flap angle and gap, most downforce"}.get(key, key),
+        out.append({"key": key, "name": {"A": "NACA 4412 main and flap: flap angle and gap, most downforce",
+                             "G": "the same wing over a ground: ride height and flap angle, most downforce"}.get(key, key),
                     "truth": t, "pick": p, "shortfall": r.get("shortfall"), "pass": bool(r.get("pass")),
                     "estimate_best": r.get("estimate_best"), "rans_trials": r.get("rans_trials"),
                     "minutes": r.get("minutes"), "settings": r.get("settings")})

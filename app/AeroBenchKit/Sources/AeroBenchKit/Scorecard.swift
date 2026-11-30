@@ -62,7 +62,8 @@ public struct Scorecard: Decodable, Sendable {
     public struct Optimiser: Decodable, Sendable, Identifiable {
         public struct Design: Decodable, Sendable {
             public let flap: Double
-            public let gap: Double
+            public let gap: Double?  // m
+            public let height: Double?  // m, the ride height (a problem over a ground)
             public let cl: Double
         }
         public let key: String
