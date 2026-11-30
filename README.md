@@ -204,14 +204,13 @@ labelled unsteady.
 
 *As on the car (3D)* (needs span and endplate height): the section runs at
 the angle the wing's own trailing vortices leave it. That angle comes from
-lifting line on the effective aspect ratio AR (1 + 1.9 h/b), cut by
-Wieselsberger's ground factor over a ground. The wing is solved again until
+a vortex lattice of the wing, its endplates and the gap under them, with the
+ground as a mirror. The wing is solved again until
 the angle and its lift agree, usually in one to three solves. Its Cl stands
 for the whole wing, and induced drag is added. Zerihan's front wing
 (Southampton, 2001) lands within 3% of the balance from h/c 0.45 down to
-0.13, with separation within 0.03 chord of his oil flow at every height. It
-reads 5-10% low below 0.13 chords, where the tip vortex stops rolling up,
-and 10% low in free air, about 4 points of that from his tunnel's walls
+0.09, with separation within 0.03 chord of his oil flow at every height (at
+0.067 the run does not settle yet). It reads 10% low in free air, about 4 points of that from his tunnel's walls
 (docs/validation/ground-3d). On frontwing#1 it finds the main-element stall
 STAR-CCM+ found. *Check it fully turbulent too* runs the wing again with
 SST and says when transition decides the answer (lift differs by over 5%).

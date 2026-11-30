@@ -80,9 +80,16 @@ def _uiuc_results(params: dict) -> dict:
     return results_view()
 
 
+def _scorecard(params: dict) -> dict:
+    """Every published case against the pass rule, for the accuracy window."""
+    from .scorecard import build
+
+    return build()
+
+
 HANDLERS: dict[str, Callable[[dict], dict]] = {"wing-estimate": _wing_estimate, "lapsim-track": _lapsim_track,
                                                "part-edit": _part_edit, "car-section": _car_section,
-                                               "uiuc-results": _uiuc_results}
+                                               "uiuc-results": _uiuc_results, "scorecard": _scorecard}
 
 
 def _warm_up() -> None:

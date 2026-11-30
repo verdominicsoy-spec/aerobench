@@ -52,6 +52,8 @@ final class AppState {
     var uiuc: UIUCResults?
     var uiucJob: JobItem?
     var uiucNote: String?
+    var scorecard: Scorecard?
+    var scorecardNote: String?
 
     private static let recentsKey = "recentProjects"
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?

@@ -23,8 +23,8 @@ struct AccuracyHelpView: View {
                misses: "Gap size barely changes its answer, so gaps and overlaps need RANS. Not checked on slats. Past separation its numbers mean nothing. Close to the ground its lift can read up to 47% low (Zerihan's front wing in ground effect), so it only ranks wings there: check the finalists with RANS."),
         Solver(name: "RANS CFD (SU2)", speed: "about 1½ min on the Quick mesh, several on Medium",
                goodFor: "The real slot flow, separation and gap effects. The last check here before STAR-CCM+.",
-               trust: "NACA 0012 at Re 6 million: lift within 2% of Ladson's wind tunnel data, drag 5–15% high up to 10°. 30P30N three-element wing: within 2% up to 16°; near Cl max the transition model keeps climbing (6% high at 21°), so check a slatted wing there fully turbulent, which finds the stall within 1%. NLR 7301 main and flap: lift within 3%, drag within 8%. Quick mesh within 0.3% of Medium. As on the car (span, endplates and ground): Zerihan's front wing in ground effect within 3% of the balance from h/c 0.45 down to 0.13, separation within 0.03 chord of his oil flow at every height, and it finds the main-element stall STAR-CCM+ found on frontwing#1. Lift at FS Reynolds numbers within about 4% of the tunnel.",
-               misses: "As on the car means one section at the angle the span and endplates leave it: no tip vortex on the section, no car around it. In free air Zerihan's wing reads 10% low (about 4 points of that are his tunnel's walls). Closer to the ground than 0.13 chords it reads 5–10% low: the tip vortex stops rolling up there and the model still counts its downwash. Drag reads 5–34% high where a laminar bubble sits, and the app shows that band. Runs that do not settle are shown as not converged, never as results. Flows with no steady answer show their mean, labelled unsteady."),
+               trust: "NACA 0012 at Re 6 million: lift within 2% of Ladson's wind tunnel data, drag 5–15% high up to 10°. 30P30N three-element wing: within 2% up to 16°; near Cl max the transition model keeps climbing (6% high at 21°), so check a slatted wing there fully turbulent, which finds the stall within 1%. NLR 7301 main and flap: lift within 3%, drag within 8%. Quick mesh within 0.3% of Medium. As on the car (span, endplates and ground): Zerihan's front wing in ground effect within 3% of the balance from h/c 0.45 down to 0.09, separation within 0.03 chord of his oil flow at every height, and it finds the main-element stall STAR-CCM+ found on frontwing#1. Lift at FS Reynolds numbers within about 4% of the tunnel.",
+               misses: "As on the car means one section at the angle the span and endplates leave it: no tip vortex on the section, no car around it. In free air Zerihan's wing reads 10% low (about 4 points of that are his tunnel's walls). At h/c 0.067 the run does not settle yet. Drag reads 5–34% high where a laminar bubble sits, and the app shows that band. Runs that do not settle are shown as not converged, never as results. Flows with no steady answer show their mean, labelled unsteady."),
     ]
 
     var body: some View {
@@ -34,6 +34,7 @@ struct AccuracyHelpView: View {
                     .font(.system(size: 15, weight: .semibold))
                 Text("AeroBench is a quick sanity check before you spend hours in STAR-CCM+. Use the fast solvers to narrow things down and RANS to check the few designs worth a proper run.")
                     .foregroundStyle(.white.opacity(0.6))
+                ScorecardSection()
                 ForEach(solvers) { s in
                     SnellSection(s.name) {
                         Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 6) {
@@ -45,7 +46,6 @@ struct AccuracyHelpView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                PublishedSection()
                 UIUCSection()
                 Text("RANS runs as on the car when 3D is on; everything else is 2D. A 3D wing makes less lift than its section, so a 2D number will be above STAR-CCM+ on the full car.")
                     .font(.system(size: 14))
