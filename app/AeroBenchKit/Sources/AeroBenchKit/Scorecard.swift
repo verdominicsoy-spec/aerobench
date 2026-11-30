@@ -82,6 +82,8 @@ public struct Scorecard: Decodable, Sendable {
     public let passed: Int
     public let limits: [Limit]
     public let optimiser: [Optimiser]?
+    /// Set while the stored runs were judged by an older convergence rule than the engine's.
+    public let convergenceNote: String?
 
     public static func decode(resultFile data: Data) throws -> Scorecard {
         struct Wrapper: Decodable { let data: Scorecard }

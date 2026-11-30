@@ -212,8 +212,11 @@ solver says the flow is still laminar, unstructured triangles in the
 turbulent regions and along the wakes, far field 50 chords out. (SU2 reads
 triangles and quads in 2D, not polyhedra.) SU2 runs its JST central scheme;
 on NACA 0012 at Re 6 million that matches Ladson's lift within 2% and drag
-within about 15% up to 10° (docs/DECISIONS.md has the numbers). Runs that do
-not converge are shown as not converged, not as results. A flow with no
+within about 15% up to 10° (docs/DECISIONS.md has the numbers). A run has
+converged when the mean of its last 500 iterations of Cl and Cd moved less
+than 1% over the 500 before (the forces decide, as STAR-CCM+'s asymptotic
+monitors; the residual is reported, not required), and Cl and Cd are that
+mean. Runs that do not converge are shown as not converged, not as results. A flow with no
 steady answer (vortex shedding off a separated element) shows its mean,
 labelled unsteady.
 
@@ -235,7 +238,7 @@ layer behind it (docs/validation/uiuc-transition), so drag is shown with that
 band.
 
 The *Quick* mesh gives a multi-element answer in about 1½ minutes,
-converged to three figures (medium is the validated default). *Sweep the
+converged by the same rule (medium is the validated default). *Sweep the
 wing angle* runs several angles on one mesh, each started from the one
 before: *Quick* fits as many as it can in 5 minutes, *Through stall* goes
 from the lowest angle up with no time limit.

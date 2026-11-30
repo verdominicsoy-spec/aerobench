@@ -100,3 +100,9 @@ def test_a_case_outside_the_band_says_where():
     s = scorecard.score_polar([(0.0, 0.5, 0.01), (4.0, 1.0, 0.012)],
                               [(0.0, 0.57, 0.01, True), (4.0, 1.0, 0.0125, True)])
     assert not s["pass"] and "lift" in s["why"] and "+14" in s["why"] and "0 deg" in s["why"]
+
+
+def test_build_says_its_runs_were_judged_by_the_old_convergence_rule():
+    # The 500-iteration mean rule (30 Nov 2026) came after these runs: until they run again, the card says so.
+    note = scorecard.build()["convergence_note"]
+    assert "500" in note and "before" in note

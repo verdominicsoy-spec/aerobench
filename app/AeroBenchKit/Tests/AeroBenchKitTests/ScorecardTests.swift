@@ -34,5 +34,11 @@ final class ScorecardTests: XCTestCase {
         XCTAssertEqual(s.limits.first?.what, "drag")
         XCTAssertEqual(s.optimiser?.first?.pick?.cl, 2.08)
         XCTAssertEqual(s.optimiser?.first?.pass, true)
+        XCTAssertNil(s.convergenceNote)
+    }
+
+    func testDecodesTheOldConvergenceRuleNote() throws {
+        let json = Self.sample.replacingOccurrences(of: "\"passed\": 1,", with: "\"passed\": 1, \"convergence_note\": \"Not yet run again\",")
+        XCTAssertEqual(try Scorecard.decode(resultFile: Data(json.utf8)).convergenceNote, "Not yet run again")
     }
 }

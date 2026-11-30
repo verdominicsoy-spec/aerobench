@@ -26,6 +26,10 @@ struct ScorecardSection: View {
         SnellSection("Against published data: \(s.passed) of \(s.cases.count) pass",
                      footer: "A case passes when every attached angle is within ±\(pct(s.rule.lift)) lift and ±\(pct(s.rule.drag)) drag of the tunnel and, where the tunnel stalls, Cl max is within ±\(pct(s.rule.clMax)) at an angle within \(String(format: "%.1f", s.rule.stallDeg))°. A RANS answer that did not settle never passes; a flow with no steady answer is scored on its mean. Sections are compared 2D; Zerihan's wing as on the car against his balance. Scored \(s.date.prefix(10)).") {
             VStack(alignment: .leading, spacing: 10) {
+                if let note = s.convergenceNote {
+                    Text(note).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 ForEach(s.cases) { c in row(c, s.rule) }
                 ForEach(s.optimiser ?? []) { o in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {

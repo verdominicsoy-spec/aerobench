@@ -270,13 +270,21 @@ def _optimiser() -> list[dict]:
     return out
 
 
+# The stored runs were judged before the converged rule became the 500-iteration mean (su2.judge, 30 Nov
+# 2026); the histories were not kept, so they can't be judged again without running them. Clear (None) once
+# the validation has run again under the new rule.
+CONVERGENCE_NOTE = ("Runs judged by the rule before 30 Nov 2026 (residual down 3 to 4 orders, forces still within "
+                    "0.05 to 0.1%); converged is now the 500-iteration mean of Cl and Cd held within 1%. "
+                    "Not yet run again under it.")
+
+
 def build() -> dict:
     model = su2.DEFAULT_MODEL
     cases = _published(model) + _uiuc() + _zerihan() + _zerihan_double()
     return {"date": datetime.now().isoformat(timespec="seconds"),
             "rule": {"lift": LIFT, "drag": DRAG, "cl_max": CLMAX, "stall_deg": STALL_DEG},
             "cases": cases, "passed": sum(c["pass"] for c in cases), "limits": list(KNOWN_LIMITS),
-            "optimiser": _optimiser()}
+            "optimiser": _optimiser(), "convergence_note": CONVERGENCE_NOTE}
 
 
 def write(path: Path = FILE) -> dict:

@@ -1769,3 +1769,19 @@ window edge (3a23bdd), but the first window's session runs to the overall deadli
 is left to follow. Next: split the time between windows, then rerun G. Until then, Design over a ground can
 stop short when the estimate puts the ride height too high.
 
+### Converged: the 500-iteration mean of Cl and Cd held within 1% (30 Nov 2026)
+
+The owner's rule, as STAR-CCM+'s asymptotic monitors: a RANS run has converged when the running mean of
+the last 500 iterations of Cl and Cd moved less than 1% (relative, against 0.1 and 0.01 floors) over the
+500 before, so a run needs at least 1,000 iterations; Cl and Cd are that mean. The forces alone decide: the
+residual's drop is reported, not required (the owner's choice; divergence is still caught while the run
+goes). It replaces the residual-drop rule (3 to 4 orders, Cl and Cd still within 0.05 to 0.1% over 100 to
+200 iterations), the quick level's looser version of it and the "settled on average" rescue. The engine
+stops SU2 once the rule passes at half the tolerance (0.5%). A flow whose mean wanders more than that is
+still shown as unsteady, not converged.
+
+Cost: the stored validation runs were judged by the old rule and their histories were not kept, so the
+scorecard says so (`scorecard.CONVERGENCE_NOTE`) until they run again; the owner chose to run them later.
+Runs the old rule failed only on the residual (problem G's near-ground points: residual down 0.8 to 1.7
+orders) may now count. A run that drifts under 1% per 500 iterations counts.
+

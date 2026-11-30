@@ -1,5 +1,5 @@
 {
- "date": "2026-11-30T08:14:08",
+ "date": "2026-11-30T08:37:41",
  "rule": {
   "lift": 0.05,
   "drag": 0.2,
@@ -1878,5 +1878,6 @@
     "refine_minutes": 50.0
    }
   }
- ]
+ ],
+ "convergence_note": "Runs judged by the rule before 30 Nov 2026 (residual down 3 to 4 orders, forces still within 0.05 to 0.1%); converged is now the 500-iteration mean of Cl and Cd held within 1%. Not yet run again under it."
 }
