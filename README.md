@@ -132,6 +132,21 @@ and overlaps alone took 52 seconds of estimates and 5½ minutes for the one
 RANS check (lap time within 0.02 s of the estimate's, lift 2.6% under, drag
 0.6% over); the RANS check is most of it and scales with cores.
 
+**Design** (a card in the inspector) fills the rules box from scratch, or
+starts from the wing on the canvas. Goals: most downforce, best efficiency,
+downforce under a drag limit, least drag for a downforce, a balance, or the
+fastest lap. The quick estimate searches every section, chord, angle, gap,
+overlap and place in the box for the promising region; then RANS decides.
+A RANS study searches a window around the estimate's best designs, starting
+from ones 2, 4 and 6 degrees clear of where the estimate says a flap
+separates (its best sits right on that line, where RANS most often stalls),
+for as long as the RANS chip says (2 hours by default). Every finalist is a
+RANS answer that converged without massive separation; with no SU2 set, the
+finalists are the estimate's and say so. More time resumes the same search.
+On problem A of docs/validation/optimiser (a NACA 4412 main and flap) the
+pick is scored against a grid of RANS runs over the same flap angles and
+gaps.
+
 **Library** (left; the toolbar's sidebar buttons hide or show it and the inspector). The NACA 4 and 5-digit set is always there; *Download the
 Library* fetches the UIUC database (about 1,600 sections, not shipped with
 AeroBench since UIUC gives no licence to redistribute it). Search, filter by
@@ -226,7 +241,12 @@ before: *Quick* fits as many as it can in 5 minutes, *Through stall* goes
 from the lowest angle up with no time limit.
 
 *Help → How Accurate Is Each Solver?* (or the ? in the Wing Lab toolbar)
-puts the same comparison in the app with the validation numbers.
+puts the same comparison in the app with the validation numbers, led by the
+scorecard (`aeroengine scorecard`, aeroengine/scorecard.py): every published
+case against one rule, below stall each attached angle within ±5% lift and
+±20% drag of the tunnel, at stall Cl max within ±5% and 1.5 degrees, a run
+that did not settle never passing. It lists the known limits too, and Wing
+Lab's RANS panel says when a run falls in one.
 
 **Against wind-tunnel data.** `aeroengine validate` runs the quick
 estimate's viscous core (NeuralFoil, the whole estimate for one element)
