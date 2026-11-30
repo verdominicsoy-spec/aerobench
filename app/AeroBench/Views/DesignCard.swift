@@ -10,10 +10,11 @@ struct DesignCard: View {
     var body: some View {
         @Bindable var lab = app.wingLab
         let d = lab.design
+        let rans = app.settings.su2Executable == nil ? 0 : d.ransMinutes  // no SU2: estimate only, whatever the chip says
         let running = lab.designRun.map { !$0.status.isFinished } ?? false
         SnellSection("Design", footer: (app.designFrame.onCar ? "Fills the car's rules box for this end. " : "Fills Wing Lab's rules box. ")
-                   + (d.ransMinutes == 0 ? "No RANS: the finalists are the estimate's best, unchecked."
-                                         : "The estimate finds the region; RANS searches it and decides: every finalist is a RANS answer that converged and stayed attached.")) {
+                   + (rans == 0 ? "No RANS: the finalists are the estimate's best, unchecked."
+                                : "The estimate finds the region; RANS searches it and decides: every finalist is a RANS answer that converged without massive separation.")) {
             HStack(spacing: Snell.Space.s2) {
                 chip(lab.wing.rulesFor == .front ? "Front wing" : "Rear wing") {
                     Button("Front wing") { lab.edit("Make Front Wing") { $0.switchRules(to: .front) } }
@@ -36,7 +37,7 @@ struct DesignCard: View {
                     }
                 }
                 .help("Hit a balance needs a 3D car: car runs are 2D")
-                chip(d.ransMinutes == 0 ? "No RANS" : "RANS \(Self.duration(d.ransMinutes))") {
+                chip(rans == 0 ? "No RANS" : "RANS \(Self.duration(rans))") {
                     Button("No RANS (estimate only)") { lab.design.refineMinutes = 0 }
                     ForEach([30.0, 60, 120, 240, 480], id: \.self) { m in
                         Button("RANS for \(Self.duration(m))") { lab.design.refineMinutes = m }
@@ -87,10 +88,7 @@ struct DesignCard: View {
                 Text("RANS found no design that converged and stayed attached near the estimate's best.")
                     .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Button("Search 1 h More") {
-                    lab.design.refineMinutes = lab.design.ransMinutes + 60
-                    app.runDesign()
-                }
+                Button("Search 1 h More") { app.runDesign(moreMinutes: 60) }
             }
         } else if r.finalists.isEmpty {
             Text("No design held even in the estimate: every trial separated or broke the box. Try more trials (More), fewer elements, or a higher start.")
@@ -100,10 +98,7 @@ struct DesignCard: View {
             HStack {
                 Text("None held in RANS: each separated or did not converge.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                 Spacer()
-                Button("Search 1 h More") {
-                    lab.design.refineMinutes = lab.design.ransMinutes + 60
-                    app.runDesign()
-                }
+                Button("Search 1 h More") { app.runDesign(moreMinutes: 60) }
             }
         }
         ForEach(r.finalists) { f in
@@ -129,7 +124,7 @@ struct DesignCard: View {
 
     private func verdict(_ f: WingDesignResult.Finalist) -> String {
         guard let v = f.rans else { return "unconfirmed: estimate only" }
-        if f.held { return "held in RANS" }
+        if f.held { return v.separated == true ? "held in RANS (some trailing-edge separation)" : "held in RANS" }
         if v.separated == true { return "separated" }
         return v.converged == false ? "did not converge" : "did not hold"
     }

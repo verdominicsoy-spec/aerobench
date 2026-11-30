@@ -602,14 +602,15 @@ def wing_design(ctx: JobContext) -> dict:
     keep = ("cla", "cda", "cla_cda", "car_cla", "car_cda", "rear_share")
     finalists = []
     estimate_study = None
-    if "refine" in out:
-        r = out.pop("refine")
+    r = out.pop("refine", None)
+    if r is not None and r["seeds"]:  # no seeds: no feasible estimate design, so nothing went to RANS
         estimate_study, out = out, r  # the finalists are trials of the RANS study
         for t in optimise.distinct_best(r["trials"], spec, FINALISTS):
             finalists.append({"number": t["number"], "params": t["params"], "estimate_value": None,
                               **{k: t.get(k) for k in keep}, "from": "RANS", **where(t["params"]),
-                              "rans": {"cl": t.get("cl"), "cd": t.get("cd"), "converged": True, "separated": False,
-                                       "reason": None, "value": t["value"], "feasible": True}})
+                              "rans": {"cl": t.get("cl"), "cd": t.get("cd"), "converged": True,
+                                       "separated": bool(t.get("separated")), "reason": t.get("separation"),
+                                       "value": t["value"], "feasible": True}})
     elif checks:
         for c in out["checks"]:
             t = trials.get(c["number"])

@@ -428,7 +428,8 @@ final class WingLabModel {
         var goal = DesignGoal.maxCla
         var checks = 3  // RANS on the best this many (older projects; Design now refines with RANS)
         var refineMinutes: Double?  // RANS time after the estimate (nil: 120 min; 0: estimate only); optional so older projects open
-        var ransMinutes: Double { refineMinutes ?? 120 }
+        /// A project saved before RANS refined Design keeps its choice: no RANS checks there means none here.
+        var ransMinutes: Double { refineMinutes ?? (checks == 0 ? 0 : 120) }
         var cdaCap = 1.5  // m², the drag limit (the car's with a base car, else the wing's)
         var rearTarget = 55.0  // %, the balance goal's rear share
         var claTarget: Double?  // m², the least-drag goal's downforce (the car's with a base car); optional so older projects open

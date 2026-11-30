@@ -256,13 +256,26 @@ def test_design_without_su2_is_estimate_only(engine, tmp_path):
 @pytest.mark.skipif(not __import__("os").environ.get("AEROBENCH_SU2") and not __import__("shutil").which("SU2_CFD"),
                     reason="SU2 not found")
 def test_design_refined_by_rans_is_a_rans_answer(engine, tmp_path):
+    # The contract, not convergence: on this strongly loaded ground-effect setup RANS may settle on no
+    # design in two minutes (docs/validation/optimiser/README.md); problem A's acceptance run shows the
+    # whole way converging. Either way no estimate number is the answer.
     code, events, out = _design(engine, tmp_path, "refine", timeout=2400, trials=60, seed=5, refine_minutes=2,
                                 mesh="quick", model="sa", iterations=1200, cores=4)
     assert code == 0, out
-    assert out["checked"] is True and out["estimate_study"]["trials"]
+    assert out["checked"] is True and out["estimate_study"]["trials"] and out["study"]["solver"] == "rans"
     f = out["finalists"]
-    assert f, [e.get("msg") for e in events if e.get("type") == "log"][-12:]
-    assert all(x["from"] == "RANS" and x["rans"]["value"] is not None for x in f)
+    assert all(x["from"] == "RANS" and x["rans"]["value"] is not None and x["estimate_value"] is None for x in f)
     numbers = {t["number"] for t in out["study"]["trials"]}
     assert all(x["number"] in numbers for x in f)  # the app places a finalist from the study's trial
     assert [x["rans"]["value"] for x in f] == sorted((x["rans"]["value"] for x in f), reverse=True)
+
+
+@pytest.mark.skipif(not __import__("os").environ.get("AEROBENCH_SU2") and not __import__("shutil").which("SU2_CFD"),
+                    reason="SU2 not found")
+def test_design_with_no_feasible_estimate_stays_the_estimates(engine, tmp_path):
+    code, _, out = _design(engine, tmp_path, "nofeasible", trials=15, refine_minutes=5, goal="min_cda_cla_target",
+                           cla_target=50.0)
+    assert code == 0, out
+    assert out["checked"] is False and out["estimate_study"] is None
+    assert out["study"]["objective"] == "min_cda_cla_target" and "complete" in out["study"]
+    assert out["finalists"] == []

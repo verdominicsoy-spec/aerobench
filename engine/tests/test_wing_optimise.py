@@ -831,3 +831,25 @@ def test_refine_again_after_the_estimate_moved_starts_a_new_window(tmp_path):
     optimise.run(_starter(), more, _peaked(at=20.0), tmp_path / "s.db", "s", tmp_path)  # the estimate's best moves
     out = optimise.refine(_starter(), more, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0, seeds=2)
     assert out["trials"]
+
+
+def test_refine_keeps_what_rans_says_about_separation(tmp_path):
+    spec = _estimate_study(tmp_path)
+
+    def light(wing, folder):  # 20% trailing-edge separation: allowed, but said
+        r = _peaked()(wing, folder)
+        r.update(separated=True, separation="Flap 1 separates from 80% of its chord to the trailing edge (RANS).",
+                 regions=[{"element": 1, "kind": "trailing-edge separation", "start": 0.8, "end": 1.0}])
+        return r
+
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", light, tmp_path, minutes=0.0, seeds=2)
+    assert out["winner"]["separated"] is True and "80%" in out["winner"]["separation"]
+
+
+def test_refine_resumed_runs_more_trials(tmp_path):
+    spec = _estimate_study(tmp_path)
+    calls: list = []
+    optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.02, seeds=2)
+    first = len(calls)
+    optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.02, seeds=2)
+    assert len(calls) > first

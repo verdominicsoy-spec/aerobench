@@ -83,11 +83,13 @@ extension AppState {
     }
 
     /// Runs the Design card: a new study, or the last one resumed while nothing but the RANS time changed.
-    func runDesign() {
+    /// moreMinutes: a one-off RANS time for this run (Search 1 h More), not saved to the card.
+    func runDesign(moreMinutes: Double? = nil) {
         let lab = wingLab
         var params: [String: JSONValue]
         do {
             params = try designParams()
+            if let m = moreMinutes, settings.su2Executable != nil { params["refine_minutes"] = .double(m) }
         } catch {
             show("The design cannot start", error)
             return

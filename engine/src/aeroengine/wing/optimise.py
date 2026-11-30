@@ -425,6 +425,8 @@ def run(base: Wing, spec: Spec, evaluate: Evaluate, storage: Path, name: str, wo
                 elif res["converged"]:
                     value, feasible = score(spec, load, res["cd"], wing, res.get("margin"))
                     attrs["feasible"] = feasible
+                    if spec.solver == "rans":  # what RANS says about separation short of massive, kept to show
+                        attrs.update(separated=bool(res.get("separated")), separation=res.get("separation"))
                     if spec.car is not None:
                         attrs.update(spec.car.numbers(load, res["cd"], wing))
                     state = optuna.trial.TrialState.COMPLETE
@@ -561,7 +563,8 @@ def summary(study: optuna.Study, spec: Spec) -> dict:
                        **{k: a.get(k) for k in ("cl", "cd", "cm", "load", "element_cl", "feasible", "converged",
                                                 "reason", "placement", "gaps", "overlaps", "chords", "airfoils",
                                                 "seconds", "iterations", "cells", "cla", "cda", "cla_cda",
-                                                "car_cla", "car_cda", "rear_share", "ride_height", "x", "margin")}})
+                                                "car_cla", "car_cda", "rear_share", "ride_height", "x", "margin",
+                                                "separated", "separation")}})
     good = [t for t in trials if t["state"] == "complete" and t["feasible"]]
     best = None
     if good:
@@ -732,10 +735,16 @@ def refine(base: Wing, spec: Spec, storage: Path, name: str, evaluate: Evaluate,
         if hi - lo < width:  # met a bound: move, do not cut
             lo, hi = (v.low, v.low + width) if lo <= v.low else (v.high - width, v.high)
         variables.append(Variable(v.element, v.kind, lo, hi, v.choices))
-    trials = len(picked) + max(0, int(minutes))  # an upper bound: the deadline ends it first
-    rspec = replace(spec, variables=variables, solver="rans", trials=trials, parallel=1)
+    rspec = replace(spec, variables=variables, solver="rans", parallel=1)
     # Named by its window: the same window resumes (more RANS time), a new one (the estimate's best moved) starts fresh.
     window = hashlib.sha1(json.dumps(_spec_dict(rspec)["variables"], sort_keys=True).encode()).hexdigest()[:8]
+    try:  # trials a resumed window already ran: the cap is those plus this session's allowance
+        done = sum(t.state.is_finished() for t in optuna.load_study(study_name=f"{name}-rans-{window}",
+                                                                      storage=rdb).trials)
+    except KeyError:
+        done = 0
+    # The deadline ends the session; this cap only bounds it (a RANS run takes well over 30 s).
+    rspec.trials = done + len(picked) + max(1, int(2 * minutes))
     out = run(base, rspec, evaluate, storage, f"{name}-rans-{window}", workroot, progress, log,
               seeds=[{k: (p["params"][k] if v.kind == "airfoil" else float(np.clip(p["params"][k], v.low, v.high)))
                       for v in variables for k in [v.name]} for p in picked],
