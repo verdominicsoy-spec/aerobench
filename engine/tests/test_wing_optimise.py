@@ -822,3 +822,12 @@ def test_refine_seeds_start_clear_of_the_separation_line(tmp_path):
     assert out["estimate_best"]["params"]["angle_1"] > first  # the edge pick is the estimate's best, run later
     v = out["spec"]["variables"][0]
     assert v["low"] <= first <= v["high"]
+
+
+def test_refine_again_after_the_estimate_moved_starts_a_new_window(tmp_path):
+    spec = _estimate_study(tmp_path, trials=10)
+    optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0, seeds=2)
+    more = optimise.Spec(spec.variables, objective="max_cl", trials=40, solver="estimate", seed=3)
+    optimise.run(_starter(), more, _peaked(at=20.0), tmp_path / "s.db", "s", tmp_path)  # the estimate's best moves
+    out = optimise.refine(_starter(), more, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0, seeds=2)
+    assert out["trials"]

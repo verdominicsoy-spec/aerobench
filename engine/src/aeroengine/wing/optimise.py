@@ -12,6 +12,7 @@ for the app to read."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import threading
@@ -684,7 +685,7 @@ def distinct_best(trials: list[dict], spec: Spec, count: int) -> list[dict]:
 def refine(base: Wing, spec: Spec, storage: Path, name: str, evaluate: Evaluate, workroot: Path, minutes: float,
            seeds: int = 3, shrink: float = 0.25, progress: Callable[[float, str], None] = lambda p, m: None,
            log: Callable[..., None] = lambda *a, **k: None) -> dict:
-    """RANS decides: a RANS study (`name`-rans, same storage) around the
+    """RANS decides: a RANS study (`name`-rans-<window>, same storage) around the
     estimate study `name`'s best. Each number variable's range shrinks to
     `shrink` of its span, centred on the estimate's best (moved, not cut,
     where it meets a bound); sections keep every choice. The estimate's
@@ -733,7 +734,9 @@ def refine(base: Wing, spec: Spec, storage: Path, name: str, evaluate: Evaluate,
         variables.append(Variable(v.element, v.kind, lo, hi, v.choices))
     trials = len(picked) + max(0, int(minutes))  # an upper bound: the deadline ends it first
     rspec = replace(spec, variables=variables, solver="rans", trials=trials, parallel=1)
-    out = run(base, rspec, evaluate, storage, f"{name}-rans", workroot, progress, log,
+    # Named by its window: the same window resumes (more RANS time), a new one (the estimate's best moved) starts fresh.
+    window = hashlib.sha1(json.dumps(_spec_dict(rspec)["variables"], sort_keys=True).encode()).hexdigest()[:8]
+    out = run(base, rspec, evaluate, storage, f"{name}-rans-{window}", workroot, progress, log,
               seeds=[{k: (p["params"][k] if v.kind == "airfoil" else float(np.clip(p["params"][k], v.low, v.high)))
                       for v in variables for k in [v.name]} for p in picked],
               deadline=time.time() + 60 * minutes)
