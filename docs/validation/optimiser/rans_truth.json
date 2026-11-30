@@ -540,5 +540,1343 @@
    "reason": "residual fell 1.0 orders, needs 3.0; Cl still moving (1.3e-01 over the last 100 iterations); Cd still moving (4.3e+00)",
    "seconds": 2049.9310150146484
   }
+ ],
+ "G | quick | sst-lm": [
+  {
+   "height": 0.045,
+   "flap": 18.0,
+   "cl": -3.248538446,
+   "cd": 0.1186458434,
+   "converged": false,
+   "separated": true,
+   "reason": "Cl still moving (2.0e-03 over the last 100 iterations); Cd still moving (1.7e-03)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.4133,
+     "end": 0.4771
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8362,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.2257,
+     "end": 0.3773
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.9875,
+     "end": 1.0
+    }
+   ],
+   "seconds": 85.50415205955505
+  },
+  {
+   "height": 0.045,
+   "flap": 21.0,
+   "cl": -2.8934438687055,
+   "cd": 0.14856073688944998,
+   "converged": false,
+   "separated": true,
+   "reason": "unsteady: no steady answer (residual down 4.8 orders, the flow itself moving); Cl and Cd are the means of the last 2000 iterations, Cl swinging \u00b10.077 about it",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9864,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.4094,
+     "end": 0.489
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8167,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.2257,
+     "end": 0.3813
+    }
+   ],
+   "seconds": 90.61211585998535
+  },
+  {
+   "height": 0.045,
+   "flap": 24.0,
+   "cl": -2.600985204,
+   "cd": 0.1621004738,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 1.4 orders, needs 3.0; Cl still moving (1.4e-02 over the last 100 iterations); Cd still moving (2.4e-01)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9744,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.4094,
+     "end": 0.493
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.7853,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1901,
+     "end": 0.3733
+    }
+   ],
+   "seconds": 83.45603585243225
+  },
+  {
+   "height": 0.045,
+   "flap": 27.0,
+   "cl": -2.525661564,
+   "cd": 0.1460865946,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 1.0 orders, needs 3.0; Cl still moving (7.5e-02 over the last 100 iterations); Cd still moving (1.0e+00)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9624,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.4133,
+     "end": 0.485
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.7775,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1082,
+     "end": 0.2257
+    }
+   ],
+   "seconds": 83.67006063461304
+  },
+  {
+   "height": 0.045,
+   "flap": 30.0,
+   "cl": -2.629443429,
+   "cd": 0.1963044682,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 0.9 orders, needs 3.0; Cl still moving (1.6e-01 over the last 100 iterations); Cd still moving (1.3e+00)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9544,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.4133,
+     "end": 0.481
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.75,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0815,
+     "end": 0.1704
+    }
+   ],
+   "seconds": 81.84141898155212
+  },
+  {
+   "height": 0.045,
+   "flap": 33.0,
+   "cl": -2.522634592,
+   "cd": 0.4036300796,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 0.9 orders, needs 3.0; Cl still moving (1.7e-01 over the last 100 iterations); Cd still moving (7.8e-01)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "bubble",
+     "start": 0.6867,
+     "end": 0.7346
+    },
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9504,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.4133,
+     "end": 0.489
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.7186,
+     "end": 0.7422
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.75,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0575,
+     "end": 0.1339
+    }
+   ],
+   "seconds": 78.07402420043945
+  },
+  {
+   "height": 0.06,
+   "flap": 18.0,
+   "cl": -3.837524662,
+   "cd": 0.07018559695,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 89% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.2377,
+     "end": 0.3773
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8869,
+     "end": 1.0
+    }
+   ],
+   "seconds": 69.90893316268921
+  },
+  {
+   "height": 0.06,
+   "flap": 21.0,
+   "cl": -4.114610554,
+   "cd": 0.08489074111,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 88% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9904,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1822,
+     "end": 0.2974
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.883,
+     "end": 1.0
+    }
+   ],
+   "seconds": 76.37564611434937
+  },
+  {
+   "height": 0.06,
+   "flap": 24.0,
+   "cl": -3.981998997,
+   "cd": 0.1115199692,
+   "converged": false,
+   "separated": false,
+   "reason": "Cl still moving (3.9e-03 over the last 100 iterations); Cd still moving (4.5e-03)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9744,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.9489,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1391,
+     "end": 0.2456
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.9721,
+     "end": 1.0
+    }
+   ],
+   "seconds": 85.79082298278809
+  },
+  {
+   "height": 0.06,
+   "flap": 27.0,
+   "cl": -3.212025778,
+   "cd": 0.1601733586,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 1.7 orders, needs 3.0; Cl still moving (6.9e-03 over the last 100 iterations); Cd still moving (4.7e-02)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9664,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8869,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1043,
+     "end": 0.202
+    }
+   ],
+   "seconds": 82.9199800491333
+  },
+  {
+   "height": 0.06,
+   "flap": 30.0,
+   "cl": -2.760732792,
+   "cd": 0.1783856583,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 1.0 orders, needs 3.0; Cl still moving (1.4e-01 over the last 100 iterations); Cd still moving (1.1e+00)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9544,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8284,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0739,
+     "end": 0.1665
+    }
+   ],
+   "seconds": 81.99556398391724
+  },
+  {
+   "height": 0.06,
+   "flap": 33.0,
+   "cl": -2.611753372,
+   "cd": 0.3757775829,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 0.8 orders, needs 3.0; Cl still moving (2.7e-01 over the last 100 iterations); Cd still moving (1.0e+00)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9464,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.7775,
+     "end": 0.7932
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8128,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0538,
+     "end": 0.1339
+    }
+   ],
+   "seconds": 78.36765503883362
+  },
+  {
+   "height": 0.08,
+   "flap": 18.0,
+   "cl": -3.398836172,
+   "cd": 0.05265905866,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 84% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.3174,
+     "end": 0.481
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8441,
+     "end": 1.0
+    }
+   ],
+   "seconds": 65.87589597702026
+  },
+  {
+   "height": 0.08,
+   "flap": 21.0,
+   "cl": -3.705045878,
+   "cd": 0.0635514845,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 79% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9904,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1941,
+     "end": 0.3214
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.7932,
+     "end": 1.0
+    }
+   ],
+   "seconds": 74.17800903320312
+  },
+  {
+   "height": 0.08,
+   "flap": 24.0,
+   "cl": -3.8587065922615,
+   "cd": 0.07639196790446999,
+   "converged": false,
+   "separated": true,
+   "reason": "unsteady: no steady answer (residual down 4.1 orders, the flow itself moving); Cl and Cd are the means of the last 2000 iterations, Cl swinging \u00b10.064 about it",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9744,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1352,
+     "end": 0.2416
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.616,
+     "end": 1.0
+    }
+   ],
+   "seconds": 87.12342929840088
+  },
+  {
+   "height": 0.08,
+   "flap": 27.0,
+   "cl": -3.422027714,
+   "cd": 0.09050246812,
+   "converged": false,
+   "separated": true,
+   "reason": "Cl still moving (1.5e-02 over the last 100 iterations); Cd still moving (6.8e-03)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9664,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0929,
+     "end": 0.1901
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.3773,
+     "end": 1.0
+    }
+   ],
+   "seconds": 86.29385590553284
+  },
+  {
+   "height": 0.08,
+   "flap": 30.0,
+   "cl": -3.755839154,
+   "cd": 0.12612446,
+   "converged": false,
+   "separated": false,
+   "reason": "Cl still moving (3.0e-03 over the last 100 iterations); Cd still moving (3.4e-03)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9544,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0702,
+     "end": 0.1508
+    }
+   ],
+   "seconds": 80.88679718971252
+  },
+  {
+   "height": 0.08,
+   "flap": 33.0,
+   "cl": -2.933697593,
+   "cd": 0.1862111484,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 0.9 orders, needs 3.0; Cl still moving (9.6e-02 over the last 100 iterations); Cd still moving (7.5e-01)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9464,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8635,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0538,
+     "end": 0.13
+    }
+   ],
+   "seconds": 78.27885508537292
+  },
+  {
+   "height": 0.11,
+   "flap": 18.0,
+   "cl": -2.8940912,
+   "cd": 0.04335928724,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 84% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.3733,
+     "end": 0.5287
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8441,
+     "end": 1.0
+    }
+   ],
+   "seconds": 71.0314109325409
+  },
+  {
+   "height": 0.11,
+   "flap": 21.0,
+   "cl": -3.15261685,
+   "cd": 0.0539929183,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 80% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9864,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.2059,
+     "end": 0.3773
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.805,
+     "end": 1.0
+    }
+   ],
+   "seconds": 58.0169620513916
+  },
+  {
+   "height": 0.11,
+   "flap": 24.0,
+   "cl": -3.258326263,
+   "cd": 0.06729883213,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 66% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9744,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.143,
+     "end": 0.2416
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.6634,
+     "end": 1.0
+    }
+   ],
+   "seconds": 67.43165326118469
+  },
+  {
+   "height": 0.11,
+   "flap": 27.0,
+   "cl": -2.854960289,
+   "cd": 0.08212711912,
+   "converged": false,
+   "separated": true,
+   "reason": "Cl still moving (1.2e-03 over the last 100 iterations)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9664,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0967,
+     "end": 0.1941
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.3533,
+     "end": 1.0
+    }
+   ],
+   "seconds": 86.0001471042633
+  },
+  {
+   "height": 0.11,
+   "flap": 30.0,
+   "cl": -3.449383043,
+   "cd": 0.1087662283,
+   "converged": true,
+   "separated": false,
+   "reason": null,
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9544,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0702,
+     "end": 0.1469
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.9412,
+     "end": 1.0
+    }
+   ],
+   "seconds": 50.230233907699585
+  },
+  {
+   "height": 0.11,
+   "flap": 33.0,
+   "cl": -3.122382314,
+   "cd": 0.1469252206,
+   "converged": false,
+   "separated": false,
+   "reason": "residual fell 1.1 orders, needs 3.0; Cl still moving (1.8e-02 over the last 100 iterations); Cd still moving (2.0e-01)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9464,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0502,
+     "end": 0.13
+    }
+   ],
+   "seconds": 79.0145959854126
+  },
+  {
+   "height": 0.15,
+   "flap": 18.0,
+   "cl": -2.520159987,
+   "cd": 0.03720975846,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 86% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.3972,
+     "end": 0.5724
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8558,
+     "end": 1.0
+    }
+   ],
+   "seconds": 56.83554410934448
+  },
+  {
+   "height": 0.15,
+   "flap": 21.0,
+   "cl": -2.762778842,
+   "cd": 0.04658911466,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 83% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9864,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.2377,
+     "end": 0.3014
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.3893,
+     "end": 0.4411
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8285,
+     "end": 1.0
+    }
+   ],
+   "seconds": 59.397178173065186
+  },
+  {
+   "height": 0.15,
+   "flap": 24.0,
+   "cl": -2.898532836,
+   "cd": 0.05645562377,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 70% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9744,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1469,
+     "end": 0.2377
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.6989,
+     "end": 1.0
+    }
+   ],
+   "seconds": 48.23356795310974
+  },
+  {
+   "height": 0.15,
+   "flap": 27.0,
+   "cl": -2.7167418741745006,
+   "cd": 0.07037293750511499,
+   "converged": false,
+   "separated": true,
+   "reason": "unsteady: no steady answer (residual down 4.7 orders, the flow itself moving); Cl and Cd are the means of the last 2000 iterations, Cl swinging \u00b10.049 about it",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9664,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0967,
+     "end": 0.1941
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.4252,
+     "end": 1.0
+    }
+   ],
+   "seconds": 87.28772401809692
+  },
+  {
+   "height": 0.15,
+   "flap": 30.0,
+   "cl": -2.577491048,
+   "cd": 0.1075188599,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 1.1 orders, needs 3.0; Cl still moving (8.7e-02 over the last 100 iterations); Cd still moving (1.2e+00)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9584,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0702,
+     "end": 0.1587
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.2257,
+     "end": 1.0
+    }
+   ],
+   "seconds": 81.67297005653381
+  },
+  {
+   "height": 0.15,
+   "flap": 33.0,
+   "cl": -3.021583636,
+   "cd": 0.1134740287,
+   "converged": true,
+   "separated": false,
+   "reason": null,
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9464,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "leading-edge bubble",
+     "start": 0.0314,
+     "end": 0.0419
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0538,
+     "end": 0.1261
+    }
+   ],
+   "seconds": 30.46132493019104
+  },
+  {
+   "height": 0.2,
+   "flap": 18.0,
+   "cl": -2.267305542,
+   "cd": 0.03291227398,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 86% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.4132,
+     "end": 0.6002
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8636,
+     "end": 1.0
+    }
+   ],
+   "seconds": 49.26627588272095
+  },
+  {
+   "height": 0.2,
+   "flap": 21.0,
+   "cl": -2.49112231,
+   "cd": 0.040079127,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 84% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9864,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.3893,
+     "end": 0.469
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.8363,
+     "end": 1.0
+    }
+   ],
+   "seconds": 55.81047201156616
+  },
+  {
+   "height": 0.2,
+   "flap": 24.0,
+   "cl": -2.641731824,
+   "cd": 0.050640223,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 75% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9744,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "leading-edge bubble",
+     "start": 0.0384,
+     "end": 0.0455
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.1469,
+     "end": 0.2416
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.754,
+     "end": 1.0
+    }
+   ],
+   "seconds": 56.37285900115967
+  },
+  {
+   "height": 0.2,
+   "flap": 27.0,
+   "cl": -2.565591271,
+   "cd": 0.06436624109,
+   "converged": true,
+   "separated": true,
+   "reason": "Flap 1 separates on its lower (suction) surface from 51% of its chord to the trailing edge (RANS).",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9664,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0967,
+     "end": 0.1941
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.5128,
+     "end": 1.0
+    }
+   ],
+   "seconds": 86.19252395629883
+  },
+  {
+   "height": 0.2,
+   "flap": 30.0,
+   "cl": -2.473480956,
+   "cd": 0.09360051626,
+   "converged": false,
+   "separated": true,
+   "reason": "residual fell 1.2 orders, needs 3.0; Cl still moving (5.8e-02 over the last 100 iterations); Cd still moving (9.4e-01)",
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9544,
+     "end": 1.0
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0702,
+     "end": 0.1626
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "trailing-edge separation",
+     "start": 0.3094,
+     "end": 1.0
+    }
+   ],
+   "seconds": 83.49434113502502
+  },
+  {
+   "height": 0.2,
+   "flap": 33.0,
+   "cl": -2.876746517,
+   "cd": 0.09865100932,
+   "converged": true,
+   "separated": false,
+   "reason": null,
+   "regions": [
+    {
+     "element": 0,
+     "surface": "upper",
+     "loaded": "pressure",
+     "kind": "trailing-edge separation",
+     "start": 0.9464,
+     "end": 1.0
+    },
+    {
+     "element": 0,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "leading-edge bubble",
+     "start": 0.0181,
+     "end": 0.0455
+    },
+    {
+     "element": 1,
+     "surface": "lower",
+     "loaded": "suction",
+     "kind": "bubble",
+     "start": 0.0538,
+     "end": 0.1222
+    }
+   ],
+   "seconds": 42.39169383049011
+  }
  ]
 }
