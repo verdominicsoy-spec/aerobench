@@ -74,6 +74,7 @@ if __name__ == "__main__":
         key = f"{flap} {hc:g}"
         if key in res:
             continue
-        res[key] = {"flap": flap, "hc": hc, **run(flap, hc, cores), "measured": measured(flap, hc)}
-        print(key, json.dumps({k: res[key][k] for k in ("cl", "cd", "converged", "measured")}), flush=True)
+        row = {"flap": flap, "hc": hc, **run(flap, hc, cores), "measured": measured(flap, hc)}
+        print(key, json.dumps({k: row[k] for k in ("cl", "cd", "converged", "measured")}), flush=True)
+        res = {**(json.loads(f.read_text()) if f.exists() else {}), key: row}  # another series may have written
         f.write_text(json.dumps(res, indent=1))
