@@ -1436,6 +1436,11 @@ struct WingInspector: View {
             NumberField(label: "Turbulence (Ncrit)", value: Binding(get: { lab.nCrit }, set: { lab.nCrit = min(max($0, 1), 14) }))
             Toggle("Ground (a front wing)", isOn: Binding(
                 get: { wing.rideHeight != nil }, set: { on in lab.edit { $0.rideHeight = on ? 0.05 : nil } }))
+                // In progress: off for new wings until Design and RANS over a ground pass their checks
+                // (docs/validation/optimiser problem G, docs/validation/ground-double). A wing already over one can turn it off.
+                .disabled(wing.rideHeight == nil)
+            Text("Ground effect is in progress: it isn't yet accurate enough to trust, so it's off for now.")
+                .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
             if wing.rideHeight != nil {
                 NumberField(label: "Ride height (lowest point)", unit: "mm", value: Binding(
                     get: { (wing.rideHeight ?? 0) * 1000 }, set: { v in lab.edit { $0.rideHeight = max(v, 1) / 1000 } }))
@@ -1505,7 +1510,7 @@ struct WingInspector: View {
              : "The section at the angle the flow meets it on the car: started where the quick estimate puts the wing's induced angle (lifting line on span and endplates, less over a ground), then turned by RANS's own lift until it settles, usually in one to three runs. No car upwash, wheel wake or endplate vortex.")
             .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
         if lab.wing.rulesFor == .front && lab.wing.rideHeight == nil {
-            Label("Free air: on the car a front wing runs over the ground. Set a ride height (Flow) to compare with a car CFD.",
+            Label("Free air: on the car a front wing runs over the ground. Ground effect is in progress, so compare with a free-air CFD for now.",
                   systemImage: "exclamationmark.triangle")
                 .font(.system(size: 12)).foregroundStyle(Snell.C.clayInk).fixedSize(horizontal: false, vertical: true)
         }
