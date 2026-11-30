@@ -377,3 +377,10 @@ Fix: when RANS's best sits within 10% of an inner edge of its window, the
 window recentres on it with one probe half a window past the edge, while time
 remains (up to six windows; trials from every window are kept, renumbered).
 `test_refine_follows_a_rans_best_past_its_window` pins it.
+
+Rerun with the fix (fresh, 50 min, 47 RANS runs): the same pick, 80.7 mm at
+23.1 deg, Cl 3.833, 6.8% short: **outside**. The window never moved: the
+first window's session runs to the overall deadline, so no time is left to
+follow its best. The follow fires only when a window ends on its trial cap.
+Still to do: give each window a share of the time (for example half of what
+remains) so the follow can run, then rerun G.

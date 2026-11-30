@@ -1758,3 +1758,14 @@ projects saved with no RANS got two hours of it). All fixed with tests.
 Deferred minors: the least-drag message when RANS converges but misses the
 target, "no converged answer" also for angles never run, and section-only
 differences merging in the finalists.
+
+### Optimiser problem G (over a ground): outside, cause found, fix incomplete (30 Nov 2026)
+
+Design's pick on problem G (A's wing over a ground, ride height and flap free) was 6.8 to 7.2% short of
+the RANS grid's best (Cl 3.83 at 80.7 mm against 4.115 at 60 mm; the test allows 2%). Cause: the RANS
+window is centred on the estimate's best (103 mm) and spans a quarter of the range, so the optimum lay
+outside it; RANS's best sat on the window's edge. `refine` now follows a best within 10% of an inner
+window edge (3a23bdd), but the first window's session runs to the overall deadline, so in a real run no time
+is left to follow. Next: split the time between windows, then rerun G. Until then, Design over a ground can
+stop short when the estimate puts the ride height too high.
+

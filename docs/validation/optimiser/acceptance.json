@@ -56,8 +56,8 @@
   "pick": {
    "height": 0.08067292614495379,
    "flap": 23.065278037750574,
-   "cl": 3.819912417,
-   "cd": 0.0730429658
+   "cl": 3.832931688,
+   "cd": 0.07295403853
   },
   "estimate_best": {
    "height_0": 0.10267917732625377,
@@ -77,14 +77,14 @@
     "angle_1": 21.912024851528173
    }
   ],
-  "rans_trials": 56,
-  "minutes": 60.1,
-  "shortfall": 0.0716223645305899,
+  "rans_trials": 47,
+  "minutes": 50.1,
+  "shortfall": 0.06845820820786253,
   "pass": false,
   "settings": {
    "mesh": "quick",
    "model": "sst-lm",
-   "refine_minutes": 60.0
+   "refine_minutes": 50.0
   }
  }
 }
