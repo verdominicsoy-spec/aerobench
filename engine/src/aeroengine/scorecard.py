@@ -31,7 +31,20 @@ DOCS = data_dir().parent / "docs" / "validation"
 
 # Regimes the scorecard shows outside the trusted band after the fixes tried
 # (spec: "When a case will not pass"); single RANS and Design warn in them.
-KNOWN_LIMITS: list[dict] = []
+KNOWN_LIMITS: list[dict] = [
+    {"regime": "Single sections near Re 300,000 with a laminar bubble",
+     "what": "drag 20 to 76% high from about Cl 1 up, and lift 5 to 16% high near zero lift; negative angles on "
+             "cambered sections often do not settle",
+     "evidence": "UIUC ten sections at the tunnel's 0.1% turbulence (docs/validation/uiuc-transition): every SU2 "
+                 "option tried; the model's turbulent layer behind the bubble is too thin-walled"},
+    {"regime": "Slatted wings near maximum lift (transition model)",
+     "what": "lift keeps rising past the tunnel's stall",
+     "evidence": "30P30N: +5.6% at 21.3 deg, no steady answer at 23.3 deg; fully turbulent SST within 1%"},
+    {"regime": "As on the car, very close to the ground (h/c under 0.08)",
+     "what": "the run does not settle", "evidence": "Zerihan's wing at h/c 0.067"},
+    {"regime": "As on the car in free air", "what": "lift 10% low",
+     "evidence": "Zerihan's wing; about 4 points of it his tunnel's walls"},
+]
 
 # Zerihan's thesis (docs/validation/ground-3d/run.py): the whole wing's CL from the balance, Figure 9b,
 # and the freestream CL of 0.69 from the text, by h/c (ground to the wing's lowest point over chord).
@@ -146,18 +159,31 @@ def _published(model: str) -> list[dict]:
     return out
 
 
+# The UIUC tunnel ran at under 0.1% turbulence. The benchmark in uiuc_results.json runs at the app's
+# default (1%), which moves transition, so it is not like for like; the transition study ran the same
+# ten sections at 0.1% on the fine mesh (10 Nov 2026; 2D RANS unchanged since but for MPI ranks).
+LIKE_FOR_LIKE = DOCS / "uiuc-transition" / "sst_lm_fine.json"
+
+
 def _uiuc() -> list[dict]:
     view = validation.results_view()
-    if not view["runs"]:
+    if LIKE_FOR_LIKE.exists():
+        study = json.loads(LIKE_FOR_LIKE.read_text())
+        names = {c["key"]: (c["name"], c.get("re")) for r in view["runs"][:1] for c in r["cases"]}
+        names.update({k: (t["name"], t["re"]) for k, t in view["tunnel"].items()})
+        cases = [{"key": k, "name": names.get(k, (k.upper(), None))[0], "re": names.get(k, (None, None))[1],
+                  "rans": v["rows"]} for k, v in study.items()]
+        label = "sst-lm, fine mesh, Tu 0.1% (the tunnel's)"
+    elif view["runs"]:
+        run = view["runs"][0]
+        cases, label = run["cases"], f"{run['settings']['model']}, {run['settings']['mesh']} mesh"
+    else:
         return []
-    run = view["runs"][0]
-    s = run["settings"]
     out = []
-    for c in run["cases"]:
+    for c in cases:
         t = view["tunnel"].get(c["key"])
         base = {"key": f"uiuc-{c['key']}", "name": c["name"], "source": "UIUC",
-                "regime": {"re": c.get("re"), "elements": 1, "ground_hc": None},
-                "model": f"{s['model']}, {s['mesh']} mesh"}
+                "regime": {"re": c.get("re"), "elements": 1, "ground_hc": None}, "model": label}
         if t is None:
             why = view.get("tunnel_error") or "no tunnel data for this section"
             out.append({**base, "points": [], "cl_max": None, "lift_pass": False, "drag_pass": None, "pass": False,

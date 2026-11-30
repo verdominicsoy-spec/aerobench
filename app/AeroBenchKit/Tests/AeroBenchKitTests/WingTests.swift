@@ -595,6 +595,29 @@ final class WingRansResultTests: XCTestCase {
         XCTAssertTrue(try run("sst", re: 3e5, regions: "[]").dragCaveat!.contains("45%"))
     }
 
+    /// The scorecard's known limits, said on a run that falls in one (aeroengine/scorecard.py KNOWN_LIMITS).
+    func testARunInAKnownLimitSaysSo() throws {
+        func run(cl: Double, re: Double, model: String = "sst-lm", finite: String = "null") throws -> WingRansResult {
+            try WingRansResult.decode(resultFile: Data("""
+            {"data": {"re": \(re), "mesh": {"cells": 1, "triangles": 1, "quads": 0, "first_cell_height_m": 1e-5,
+              "layer_thickness_m": 0.01, "layers": 1}, "mesh_level": "fine", "transition": [], "model": "\(model)",
+              "model_name": "M", "iterations": 10, "converged": true, "residual_drop": 6, "cl": \(cl), "cd": 0.028,
+              "cm": 0, "elements": [], "surface": [], "regions": [], "finite": \(finite)}}
+            """.utf8))
+        }
+        // A slat (an element ahead of the main, under half its chord), transition model: near Cl max it overshoots.
+        let slatted = try run(cl: -3.5, re: 9e6).limitCaveats(chords: [0.15, 0.6, 0.2], groundHc: nil)
+        XCTAssertTrue(slatted.contains { $0.contains("slat") })
+        XCTAssertTrue(try run(cl: -3.5, re: 9e6, model: "sst").limitCaveats(chords: [0.15, 0.6, 0.2], groundHc: nil).isEmpty)
+        XCTAssertTrue(try run(cl: -3.5, re: 9e6).limitCaveats(chords: [0.6, 0.2], groundHc: nil).isEmpty)
+        // One section at low Re near zero lift.
+        XCTAssertTrue(try run(cl: 0.4, re: 3e5).limitCaveats(chords: [0.3], groundHc: nil).contains { $0.contains("zero lift") })
+        XCTAssertTrue(try run(cl: 1.4, re: 3e5).limitCaveats(chords: [0.3], groundHc: nil).isEmpty)
+        // Very close to the ground.
+        XCTAssertTrue(try run(cl: -1.7, re: 4.5e5).limitCaveats(chords: [0.22], groundHc: 0.06).contains { $0.contains("ground") })
+        XCTAssertTrue(try run(cl: -1.7, re: 4.5e5).limitCaveats(chords: [0.22], groundHc: 0.2).isEmpty)
+    }
+
     /// A run as on the car already holds the 3D lift and induced drag: the car gets it as it is, not scaled again.
     func testARunOnTheCarGoesToTheCarAsItIs() throws {
         var wing = Wing(elements: [WingElement(airfoil: Airfoil.naca4("4412")!, chord: 0.5, angle: 3, leadingEdge: .zero, inverted: true)])

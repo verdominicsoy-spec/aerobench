@@ -1289,6 +1289,30 @@ path); Use project values goes back.
 
 Not built yet; noted so they are not lost.
 
+**Make the estimate trustworthy on its own (approach B, 30 Nov 2026).** Teach
+the estimate gaps and overlaps, ground effect, a gradual stall and better
+drag, fitted to many RANS runs, so Design could stay in minutes. Not picked
+(docs/superpowers/specs/2026-11-30-trustworthy-design-design.md): it
+approximates RANS, so its errors stack on RANS's, and it is worst where the
+optimiser lands. Only its two cheap screening fixes (gap response, ground
+effect) are planned.
+
+**A learned surrogate on a large RANS database (approach C, 30 Nov 2026).** A
+NeuralFoil-like model for multi-element wings in ground effect, trained on
+thousands of RANS runs. Fast and accurate inside its data; days to weeks of
+compute and its own validation project.
+
+**A low-Reynolds drag correction for single sections (30 Nov 2026).** On the
+ten UIUC sections at Re 300,000 (tunnel turbulence), RANS SST-LM's drag over
+the tunnel's falls with Cl almost linearly: tunnel/RANS = 0.996 - 0.146 Cl,
+fitted on five sections (S8052, SD7037, SA7038, SD7062, E423), brings every
+point of the other five (E387, Clark-Y, SG6043, S1210, S1223) within 20%
+(median error 18% before, 5% after; worst 14%). Not applied: it is one
+Reynolds number, at Re 2.5 million (NLR 7301) RANS drag is already right and
+this factor would halve it, and multi-element drag does not split by element
+(the elements' own drags offset each other in RANS). It needs the same check
+at Re 0.5 to 1 million, and a multi-element case at those Re, first.
+
 **Generated layouts at the real hairpin limit.** The generator keeps the
 centreline radius over 4.5 m, but the rule is a 9 m outside diameter, about
 3 m on the centreline (see Drawn tracks). Generated layouts are therefore
@@ -1653,3 +1677,47 @@ control is a Glint one: glass, white and quiet buttons, round icon buttons,
 capsule fields, whole-row switches, glass pop-up menus. The job log sits on
 Snell's dark core. Type is SF Pro; Fraunces is gone. Data colours are bone
 and the halo's bands. All of it lives in app/AeroBench/Snell.swift.
+
+## 2026-11-30: a wing you can trust (Design, the optimiser and single RANS)
+
+Dominic's bar (spec: docs/superpowers/specs/2026-11-30-trustworthy-design-design.md):
+a wing that really makes Cl 2 and Cd 1 is good enough if AeroBench says 1.9
+to 2.1 and 0.8 to 1.2, for anything a Formula Student wing meets. His calls:
+below stall every attached angle within ±5% lift and ±20% drag; at stall Cl
+max within ±5% and its angle within 1.5 deg; a case that cannot pass after
+the fixes tried is marked a known limit and the app warns in its regime.
+Approach A: RANS decides Design's winner.
+
+**The scorecard** (aeroengine/scorecard.py, `aeroengine scorecard`, first in
+the accuracy window) scores every stored RANS result against its tunnel by
+that rule. Calls made on the way: the attached range ends 2 deg below the
+tunnel's Cl max (validation.STALL_BACKOFF, as before); a flow with no steady
+answer, settled into a cycle and averaged over whole periods, is scored on
+its mean (the balance measures the same time-mean), a run that never settled
+is not; the UIUC sections are scored on the transition study's run at the
+tunnel's 0.1% turbulence, not the benchmark at the app's 1%. First count:
+6 of 19 pass (both NLR 7301 points, Zerihan's wing from h/c 0.448 to 0.090).
+30P30N fails on Cl max (+5.6%, the transition model does not stall), the ten
+UIUC sections fail on single points (lift 5 to 16% high near zero lift,
+drag 20 to 76% high from about Cl 1, negative angles not settling), Zerihan
+fails in free air (-10%) and at h/c 0.067 (not settled). These are the known
+limits for now, listed in the accuracy window, and Wing Lab's RANS panel says
+when a run falls in one.
+
+**Design: RANS decides** (optimise.refine). After the estimate study a RANS
+study searches a window a quarter of each range wide, centred on the
+estimate's best design at least 2 deg clear of its separation line, seeded
+with the estimate's best few and then its own best; it runs for the minutes
+set on the Design card (2 h by default). A RANS trial counts when it
+converges without massive separation (leading-edge stall, or trailing-edge
+separation over 30% of an element's chord); RANS's own 10% flag is too
+strict here: on problem A the flap shows 16 to 29% trailing-edge separation
+from 23 deg with lift still rising, and RANS counts it in Cl and Cd. Every
+finalist is a RANS answer; without SU2 the finalists are the estimate's and
+say so. The first trial run showed why the seeds start clear of the line:
+all three of the estimate's top picks on a two-element design in the box
+failed to settle in RANS.
+
+**Least drag for a downforce** is a Design goal in car terms (car CdA, with
+car ClA at or above the target).
+

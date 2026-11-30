@@ -53,6 +53,7 @@ def test_missing_tunnel_is_not_a_pass(monkeypatch):
                                                                        "cases": [{"key": "e387", "name": "E387",
                                                                                   "re": 3e5, "rans": []}]}],
                                                              "tunnel": {}, "tunnel_error": "no download"})
+    monkeypatch.setattr(scorecard, "LIKE_FOR_LIKE", scorecard.DOCS / "missing.json")
     uiuc = [c for c in scorecard.build()["cases"] if c["source"] == "UIUC"]
     assert uiuc and all(not c["pass"] and "no download" in c["why"] for c in uiuc)
 
