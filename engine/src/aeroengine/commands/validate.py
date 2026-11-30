@@ -16,6 +16,15 @@ def validate(ctx: JobContext) -> dict:
     return validation.run([str(k) for k in keys] if keys else None, progress=lambda pct, msg: ctx.emit.progress(pct, msg))
 
 
+@command("scorecard")
+def scorecard(ctx: JobContext) -> dict:
+    """Every published case against the pass rule, written to
+    data/validation/scorecard.json; see aeroengine/scorecard.py."""
+    from .. import scorecard as card
+
+    return card.write()
+
+
 @command("validate-uiuc")
 def validate_uiuc(ctx: JobContext) -> dict:
     """The ten-section UIUC benchmark: the estimate and RANS on each, appended

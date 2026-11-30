@@ -1,0 +1,69 @@
+from aeroengine import scorecard, validation
+
+
+def test_point_within_band_passes():
+    s = scorecard.score_polar([(6.0, 2.0, 0.01)], [(4.0, 1.9, 0.0085, True), (8.0, 2.1, 0.0095, True)])
+    p = s["points"][0]
+    assert abs(p["lift_err"]) < 1e-9 and abs(p["drag_err"] + 0.1) < 1e-9
+    assert s["lift_pass"] and s["drag_pass"] and s["pass"]
+
+
+def test_drag_21_percent_fails():
+    s = scorecard.score_polar([(6.0, 2.0, 0.01)], [(4.0, 2.0, 0.0121, True), (8.0, 2.0, 0.0121, True)])
+    assert s["lift_pass"] and not s["drag_pass"] and not s["pass"]
+
+
+def test_unconverged_never_passes():
+    s = scorecard.score_polar([(6.0, 2.0, 0.01)], [(4.0, 2.0, 0.01, False), (8.0, 2.0, 0.01, False)])
+    assert not s["pass"] and "converged" in s["why"]
+
+
+TUNNEL_STALL = [(0.0, 1.0, 0.01), (4.0, 1.4, 0.011), (8.0, 1.8, 0.013), (12.0, 2.0, 0.016), (14.0, 1.8, 0.03)]
+
+
+def test_cl_max_scored_at_stall():
+    near = [(0.0, 1.0, 0.01, True), (4.0, 1.4, 0.011, True), (8.0, 1.8, 0.013, True), (10.0, 1.95, 0.014, True),
+            (13.0, 2.08, 0.017, True), (15.0, 1.9, 0.04, True)]
+    s = scorecard.score_polar(TUNNEL_STALL, near)
+    assert s["cl_max"]["pass"] and s["pass"]
+    late = [r if r[0] < 13 else (14.0, 2.0, 0.017, True) for r in near[:-1]] + [(16.0, 1.9, 0.04, True)]
+    assert not scorecard.score_polar(TUNNEL_STALL, late)["cl_max"]["pass"]
+
+
+def test_cl_max_not_covered_fails():
+    short = [(0.0, 1.0, 0.01, True), (4.0, 1.4, 0.011, True), (8.0, 1.8, 0.013, True), (10.0, 1.95, 0.014, True)]
+    s = scorecard.score_polar(TUNNEL_STALL, short)
+    assert not s["cl_max"]["pass"] and not s["pass"]
+
+
+def test_no_stall_in_tunnel_scores_every_point():
+    tunnel = [(0.0, 1.0, 0.01), (4.0, 1.4, 0.011)]
+    s = scorecard.score_polar(tunnel, [(0.0, 1.0, 0.01, True), (4.0, 1.4, 0.011, True)])
+    assert s["cl_max"] is None and len(s["points"]) == 2 and s["pass"]
+
+
+def test_single_points_case():
+    s = scorecard.score_points([{"alpha": 6.0, "tunnel_cl": 2.0, "tunnel_cd": 0.02, "cl": 2.2, "cd": 0.02,
+                                 "converged": True}])
+    assert not s["lift_pass"] and s["drag_pass"] and not s["pass"]
+
+
+def test_missing_tunnel_is_not_a_pass(monkeypatch):
+    monkeypatch.setattr(validation, "results_view", lambda: {"runs": [{"settings": {"model": "sst-lm", "mesh": "fine"},
+                                                                       "cases": [{"key": "e387", "name": "E387",
+                                                                                  "re": 3e5, "rans": []}]}],
+                                                             "tunnel": {}, "tunnel_error": "no download"})
+    uiuc = [c for c in scorecard.build()["cases"] if c["source"] == "UIUC"]
+    assert uiuc and all(not c["pass"] and "no download" in c["why"] for c in uiuc)
+
+
+def test_unsteady_mean_counts_but_unsettled_does_not(tmp_path, monkeypatch):
+    import json
+    d = tmp_path / "ground-3d"
+    d.mkdir()
+    (d / "results.json").write_text(json.dumps({
+        "0.448": {"on_car": {"cl": 0.95, "converged": False, "reason": "unsteady: no steady answer"}},
+        "0.067": {"on_car": {"cl": 1.71, "converged": False, "reason": "residual fell 1.6 orders"}}}))
+    monkeypatch.setattr(scorecard, "DOCS", tmp_path)
+    cases = {c["key"]: c for c in scorecard._zerihan()}
+    assert cases["zerihan-0.448"]["pass"] and not cases["zerihan-0.067"]["pass"]
