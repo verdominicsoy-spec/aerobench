@@ -7,10 +7,10 @@ struct LapSimView: View {
     var body: some View {
         HSplitView {
             LapSimSetupView()
-                .s37Region()
+                .snellRegion()
                 .frame(minWidth: 400, idealWidth: 440, maxWidth: 560)
             LapSimResultsView()
-                .s37Region()
+                .snellRegion()
                 .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -39,7 +39,7 @@ struct CarField: Identifiable {
         CarField(id: "balance", label: "Downforce on driven axle", unit: "0–1", scale: 1, keyPath: \.aeroBalanceDriven),
         CarField(id: "crr", label: "Rolling resistance", unit: "Crr", scale: 1, keyPath: \.crr),
         CarField(id: "rho", label: "Air density", unit: "kg/m³", scale: 1, keyPath: \.rho,
-                 check: S37NumberInput.within(0.3...2, "kg/m³")),
+                 check: SnellNumberInput.within(0.3...2, "kg/m³")),
         CarField(id: "vmax", label: "Top speed", unit: "km/h", scale: 3.6, keyPath: \.vMax),
         // Load transfer: 0 for all four is the plain point mass.
         CarField(id: "cog", label: "CoG height", unit: "mm", scale: 1000, keyPath: \.cogHeight),
@@ -67,26 +67,24 @@ struct LapSimSetupView: View {
         let usesPlaceholders = CarField.all.contains { field in setup.cars.contains { field.isPlaceholder($0) } }
 
         ScrollView {
-            VStack(alignment: .leading, spacing: S37.Space.s4) {
-                S37Section("Track") {
-                    S37Row("Track") {
-                        Picker("Track", selection: edit(\.track.kind, "Change Track")) {
-                            ForEach([LapSimTrackKind.endurance, .autocross, .fsg, .fsi, .testTrack, .skidpad, .acceleration, .csv, .drawn], id: \.self) { Text(Self.trackTitle($0)).tag($0) }
-                        }
-                        .labelsHidden().fixedSize()
+            VStack(alignment: .leading, spacing: Snell.Space.s4) {
+                SnellSection("Track") {
+                    SnellRow("Track") {
+                        SnellMenu(label: "Track", selection: edit(\.track.kind, "Change Track"),
+                                  options: [LapSimTrackKind.endurance, .autocross, .fsg, .fsi, .testTrack, .skidpad, .acceleration, .csv, .drawn].map { ($0, Self.trackTitle($0)) })
                     }
                     trackRows(setup)
                     if setup.track.kind != .drawn {
-                        S37Row("Track editor") {
+                        SnellRow("Track editor") {
                             Button("Edit a copy…") { openEditor(TrackEditorRequest(copyFrom: setup.track.kind)) }
-                                .buttonStyle(S37ButtonStyle())
+                                .buttonStyle(SnellButtonStyle())
                                 .disabled(setup.track.kind == .csv && setup.track.csvPath == nil)
                         }
                     }
                 }
 
-                S37Section("Car") {
-                    S37Row("Cars") {
+                SnellSection("Car") {
+                    SnellRow("Cars") {
                         Text("\(setup.cars.count)").monospacedDigit()
                         Stepper("Cars", value: Binding(get: { app.lapSim.cars.count }, set: { n in
                             // A new car starts as a copy of A; fewer drops the last.
@@ -97,52 +95,52 @@ struct LapSimSetupView: View {
                     }
                     if usesPlaceholders {
                         Label("est. marks a placeholder, not team data", systemImage: "exclamationmark.triangle")
-                            .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.clayInk)
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                     }
                     CarGrid(edit: { field, car in edit((\LapSimSetup.cars[car]).appending(path: field.keyPath), "Change \(field.label)") })
-                        .padding(.vertical, S37.Space.s3)
-                    HStack(spacing: S37.Space.s3) {
+                        .padding(.vertical, Snell.Space.s3)
+                    HStack(spacing: Snell.Space.s3) {
                         if setup.cars.count > 1 {
                             Button("Copy A to the others") {
                                 edit(\.cars, "Copy A to the Others").wrappedValue = Array(repeating: app.lapSim.carA, count: app.lapSim.cars.count)
                             }
-                            .buttonStyle(S37ButtonStyle())
+                            .buttonStyle(SnellButtonStyle())
                         }
                         Spacer()
                         Button("Reset to placeholders") {
                             edit(\.cars, "Reset to Placeholders").wrappedValue = Array(repeating: .placeholder, count: app.lapSim.cars.count)
                         }
-                        .buttonStyle(S37ButtonStyle(kind: .plain))
+                        .buttonStyle(SnellButtonStyle(kind: .plain))
                     }
-                    .padding(.vertical, S37.Space.s1)
+                    .padding(.vertical, Snell.Space.s1)
                 }
 
-                S37Section("Simulation") {
-                    S37FieldRow(label: "Resampling step", unit: "m", value: edit(\.ds, "Change Resampling Step"), width: 90)
-                    S37Row("Endurance laps") {
+                SnellSection("Simulation") {
+                    SnellFieldRow(label: "Resampling step", unit: "m", value: edit(\.ds, "Change Resampling Step"), width: 90)
+                    SnellRow("Endurance laps") {
                         Text("\(setup.enduranceLaps)").monospacedDigit()
                         Stepper("Endurance laps", value: edit(\.enduranceLaps, "Change Endurance Laps"), in: 1...200).labelsHidden()
                     }
-                    S37Row("ClA and CdA sensitivities") {
+                    SnellRow("ClA and CdA sensitivities") {
                         Toggle("ClA and CdA sensitivities", isOn: edit(\.sensitivities, "Change Sensitivities"))
-                            .labelsHidden().toggleStyle(.switch)
+                            .labelsHidden().toggleStyle(SnellSwitchStyle())
                     }
                 }
 
                 DisclosureGroup(isExpanded: $showWorking) {
-                    VStack(alignment: .leading, spacing: S37.Space.s3) {
+                    VStack(alignment: .leading, spacing: Snell.Space.s3) {
                         if let note = Self.trackNote(setup.track.kind) { Text(note) }
                         Text("With a CoG height or a tyre load sensitivity, each axle holds its own share of the cornering force with its own load, so the downforce balance against the weight split matters; the rear (driven) axle gains weight under acceleration. All four at 0 is the plain point mass.")
                         Text("ClA worth 1 m² CdA is the exchange rate: at equal lap time, one extra m² of CdA is paid for by this much extra ClA.")
                     }
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkSecondary)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, S37.Space.s2)
+                    .padding(.top, Snell.Space.s2)
                 } label: {
-                    Text("How it's calculated").font(.system(size: 14, weight: .semibold)).foregroundStyle(S37.C.inkSecondary)
+                    Text("How it's calculated").font(.system(size: 14, weight: .semibold)).foregroundStyle(Snell.C.inkSecondary)
                 }
             }
-            .padding(S37.Space.s3)
+            .padding(Snell.Space.s3)
         }
         .scrollIndicators(.automatic)
         .sheet(item: $editor, onDismiss: {
@@ -159,57 +157,50 @@ struct LapSimSetupView: View {
     @ViewBuilder private func trackRows(_ setup: LapSimSetup) -> some View {
         switch setup.track.kind {
         case .endurance, .autocross:
-            S37Row("Layout") {
+            SnellRow("Layout") {
                 Text("\(setup.track.seed)").monospacedDigit()
                 Stepper("Layout", value: edit(\.track.seed, "Change Layout"), in: 1...9999).labelsHidden()
             }
         case .testTrack, .fsg, .fsi:
             EmptyView()
         case .skidpad:
-            S37FieldRow(label: "Centreline radius", unit: "m", value: edit(\.track.skidpadRadius, "Change Radius"), width: 90)
+            SnellFieldRow(label: "Centreline radius", unit: "m", value: edit(\.track.skidpadRadius, "Change Radius"), width: 90)
         case .acceleration:
-            S37FieldRow(label: "Length", unit: "m", value: edit(\.track.accelerationLength, "Change Length"), width: 90)
-            S37FieldRow(label: "Start speed", unit: "km/h", value: scaled(edit(\.startSpeed, "Change Start Speed"), 3.6), width: 90)
+            SnellFieldRow(label: "Length", unit: "m", value: edit(\.track.accelerationLength, "Change Length"), width: 90)
+            SnellFieldRow(label: "Start speed", unit: "km/h", value: scaled(edit(\.startSpeed, "Change Start Speed"), 3.6), width: 90)
         case .csv:
-            S37Row("File") {
-                Text(setup.track.csvPath.map { ($0 as NSString).lastPathComponent } ?? "none").foregroundStyle(S37.C.inkSecondary)
-                Button("Import…") { app.importTrackCSV() }.buttonStyle(S37ButtonStyle())
+            SnellRow("File") {
+                Text(setup.track.csvPath.map { ($0 as NSString).lastPathComponent } ?? "none").foregroundStyle(Snell.C.inkSecondary)
+                Button("Import…") { app.importTrackCSV() }.buttonStyle(SnellButtonStyle())
             }
-            S37Row("Loop") {
-                Picker("Loop", selection: edit(\.track.csvClosed, "Change Loop")) {
-                    Text("Detect").tag(Bool?.none)
-                    Text("Closed").tag(Bool?.some(true))
-                    Text("Open").tag(Bool?.some(false))
-                }
-                .labelsHidden().fixedSize()
+            SnellRow("Loop") {
+                SnellMenu(label: "Loop", selection: edit(\.track.csvClosed, "Change Loop"),
+                          options: [(Bool?.none, "Detect"), (Bool?.some(true), "Closed"), (Bool?.some(false), "Open")])
             }
-            S37Row("File units") {
-                Picker("File units", selection: edit(\.track.csvScale, "Change File Units")) {
-                    Text("m").tag(1.0)
-                    Text("mm").tag(0.001)
-                }
-                .labelsHidden().fixedSize()
+            SnellRow("File units") {
+                SnellMenu(label: "File units", selection: edit(\.track.csvScale, "Change File Units"),
+                          options: [(1.0, "m"), (0.001, "mm")])
             }
-            S37FieldRow(label: "Point scatter (smoothing)", unit: "m", value: edit(\.track.smoothing, "Change Smoothing"), width: 90)
-            S37FieldRow(label: "Start speed (open tracks)", unit: "km/h", value: scaled(edit(\.startSpeed, "Change Start Speed"), 3.6), width: 90)
+            SnellFieldRow(label: "Point scatter (smoothing)", unit: "m", value: edit(\.track.smoothing, "Change Smoothing"), width: 90)
+            SnellFieldRow(label: "Start speed (open tracks)", unit: "km/h", value: scaled(edit(\.startSpeed, "Change Start Speed"), 3.6), width: 90)
         case .drawn:
             if let drawn = setup.track.drawn, drawn.isUsable {
                 let samples = drawn.samples()
                 let issues = drawn.issues(samples)
-                S37Row(drawn.source.map { "From \($0)" } ?? "Drawn") {
+                SnellRow(drawn.source.map { "From \($0)" } ?? "Drawn") {
                     Text("\(samples.last?.s ?? 0, format: .number.precision(.fractionLength(0))) m, \(drawn.closed ? "closed" : "open"), \(drawn.nodes.count) points")
                         .monospacedDigit()
                 }
                 if !issues.isEmpty {
                     Label("\(issues.count) \(issues.count == 1 ? "place breaks" : "places break") the FS layout rules (it still runs)", systemImage: "exclamationmark.triangle")
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.clayInk)
+                        .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                 }
             }
-            S37Row(setup.track.drawn?.isUsable == true ? "Track editor" : "Nothing drawn yet") {
-                Button("Edit track…") { openEditor(TrackEditorRequest()) }.buttonStyle(S37ButtonStyle())
+            SnellRow(setup.track.drawn?.isUsable == true ? "Track editor" : "Nothing drawn yet") {
+                Button("Edit track…") { openEditor(TrackEditorRequest()) }.buttonStyle(SnellButtonStyle())
             }
             if setup.track.drawn?.closed == false {
-                S37FieldRow(label: "Start speed", unit: "km/h", value: scaled(edit(\.startSpeed, "Change Start Speed"), 3.6), width: 90)
+                SnellFieldRow(label: "Start speed", unit: "km/h", value: scaled(edit(\.startSpeed, "Change Start Speed"), 3.6), width: 90)
             }
         }
     }
@@ -262,7 +253,7 @@ struct PlaceholderTag: View {
     var body: some View {
         Text(compact ? "●" : "est.")
             .font(.system(size: compact ? 6 : 11, weight: .medium))
-            .foregroundStyle(S37.C.clayInk)
+            .foregroundStyle(Snell.C.clayInk)
             .fixedSize()
             .accessibilityLabel("Placeholder estimate")
     }
@@ -288,7 +279,7 @@ struct CarGrid: View {
                 GridRow {
                     Text(field.label)
                     ForEach(cars, id: \.self) { cell(field, $0, width: width) }
-                    Text(field.unit).font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkTertiary)
+                    Text(field.unit).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkTertiary)
                 }
             }
         }
@@ -300,7 +291,7 @@ struct CarGrid: View {
         let binding = Binding<Double>(get: { value.wrappedValue * field.scale }, set: { value.wrappedValue = $0 / field.scale })
         return HStack(spacing: 4) {
             if field.isPlaceholder(app.lapSim.cars[car]) { PlaceholderTag(compact: app.lapSim.cars.count > 2) }
-            S37NumberInput(label: field.label, value: binding, digits: 6, check: field.check, width: width)
+            SnellNumberInput(label: field.label, value: binding, digits: 6, check: field.check, width: width)
         }
     }
 }
@@ -314,10 +305,10 @@ struct LapSimResultsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LapSimRunBar().padding(S37.Space.s3)
+            LapSimRunBar().padding(Snell.Space.s3)
             if let output = app.lapSimOutput {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: S37.Space.s4) {
+                    VStack(alignment: .leading, spacing: Snell.Space.s4) {
                         header(output)
                         SummaryGrid(result: output.result)
                         if output.result.a.sensitivity != nil {
@@ -330,13 +321,13 @@ struct LapSimResultsView: View {
                             }
                             .chartXAxisLabel("Distance (m)")
                             .chartYAxisLabel("Speed (km/h)")
-                            .chartForegroundStyleScale(range: S37.series)
+                            .chartForegroundStyleScale(range: Snell.series)
                             .frame(height: 240)
                         }
                         if !output.delta.isEmpty {
                             chartBox("Time against A") {
                                 Chart {
-                                    RuleMark(y: .value("Zero", 0)).foregroundStyle(S37.C.inkTertiary)
+                                    RuleMark(y: .value("Zero", 0)).foregroundStyle(Snell.C.inkTertiary)
                                     ForEach(output.delta) { p in
                                         LineMark(x: .value("Distance", p.s), y: .value("Δt", p.dt))
                                             .foregroundStyle(by: .value("Config", p.config))
@@ -344,7 +335,7 @@ struct LapSimResultsView: View {
                                 }
                                 .chartXAxisLabel("Distance (m)")
                                 .chartYAxisLabel("Car − A (s), negative means ahead of A")
-                                .chartForegroundStyleScale(range: S37.series)
+                                .chartForegroundStyleScale(range: Snell.series)
                                 .frame(height: 200)
                             }
                         }
@@ -362,17 +353,17 @@ struct LapSimResultsView: View {
                             }
                         }
                     }
-                    .padding([.horizontal, .bottom], S37.Space.s5)
+                    .padding([.horizontal, .bottom], Snell.Space.s5)
                 }
             } else {
-                S37EmptyState(title: "No lap times yet",
+                SnellEmptyState(title: "No lap times yet",
                               line: "Run the lap sim for times, speed traces and the track map.")
             }
         }
     }
 
     private func carPicker(_ selection: Binding<Int>, _ cars: Range<Int>) -> some View {
-        S37Segmented(options: cars.map { ($0, LapSimSetup.labels[$0]) }, selection: selection).fixedSize()
+        SnellSegmented(options: cars.map { ($0, LapSimSetup.labels[$0]) }, selection: selection).fixedSize()
     }
 
     private func header(_ output: LapSimOutput) -> some View {
@@ -380,13 +371,13 @@ struct LapSimResultsView: View {
         return VStack(alignment: .leading, spacing: 2) {
             Text(track.name).font(.system(size: 20, weight: .semibold))
             Text("\(track.length, format: .number.precision(.fractionLength(1))) m, \(track.closed ? "closed loop, flying lap" : "open, standing start"), step \(track.ds, format: .number.precision(.fractionLength(3))) m")
-                .font(.system(size: 14)).foregroundStyle(S37.C.inkSecondary).monospacedDigit()
-            Text("Job \(output.jobID)").font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(S37.C.inkTertiary)
+                .font(.system(size: 14)).foregroundStyle(Snell.C.inkSecondary).monospacedDigit()
+            Text("Job \(output.jobID)").font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(Snell.C.inkTertiary)
         }
     }
 
     private func chartBox<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
             Text(title).font(.system(size: 16, weight: .semibold))
             content()
         }
@@ -418,7 +409,7 @@ struct TrackMap: View {
                 Text("\(output.kmhRange.upperBound, format: .number.precision(.fractionLength(0))) km/h")
             }
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(S37.C.inkSecondary)
+            .foregroundStyle(Snell.C.inkSecondary)
         }
     }
 
@@ -455,7 +446,7 @@ struct SummaryGrid: View {
                             Text("")
                         } else {
                             Text(signed(named.config.lapTime - result.a.lapTime) + " s")
-                                .foregroundStyle(named.config.lapTime <= result.a.lapTime ? S37.C.sageInk : S37.C.critical)
+                                .foregroundStyle(named.config.lapTime <= result.a.lapTime ? Snell.C.sageInk : Snell.C.critical)
                         }
                     }
                 }
@@ -470,7 +461,7 @@ struct SummaryGrid: View {
                 row("Endurance energy", configs) { "\(($0.endurance.energy / 3.6e6).formatted(.number.precision(.fractionLength(2)))) kWh" }
             }
         }
-        .font(.body.monospacedDigit())
+        .font(.system(size: 14).monospacedDigit())
     }
 
     private func row(_ label: String, _ configs: [NamedConfig], _ value: @escaping (LapSimResult.Config) -> String) -> some View {
@@ -495,7 +486,7 @@ struct SensitivityView: View {
 
     var body: some View {
         let configs = NamedConfig.list(result)
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
             Text("Sensitivities").font(.system(size: 16, weight: .semibold))
             Grid(alignment: .trailing, horizontalSpacing: 24, verticalSpacing: 6) {
                 GridRow {
@@ -522,9 +513,9 @@ struct SensitivityView: View {
                     }
                 }
             }
-            .font(.body.monospacedDigit())
+            .font(.system(size: 14).monospacedDigit())
             Text("A device with ΔClA/ΔCdA above ClA worth 1 m² CdA gains lap time here.")
-                .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkSecondary)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -571,7 +562,7 @@ struct GainMap: View {
                 Text(String(format: "%@ loses %.3f s/100 m", label, gain.limit))
             }
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(S37.C.inkSecondary)
+            .foregroundStyle(Snell.C.inkSecondary)
         }
     }
 
@@ -590,22 +581,22 @@ struct LapSimRunBar: View {
     @Environment(AppState.self) private var app
 
     var body: some View {
-        VStack(alignment: .leading, spacing: S37.Space.s2) {
-            HStack(spacing: S37.Space.s3) {
+        VStack(alignment: .leading, spacing: Snell.Space.s2) {
+            HStack(spacing: Snell.Space.s3) {
                 Button("Run lap sim") { app.runLapSim() }
-                    .buttonStyle(S37ButtonStyle(kind: .prominent))
+                    .buttonStyle(SnellButtonStyle(kind: .prominent))
                     .disabled(app.lapSimRunning)
                 if let job = app.lapSimJob, !job.status.isFinished {
                     ProgressView(value: job.progress, total: 100).frame(maxWidth: 160)
-                    Button("Cancel") { app.jobs.cancel(job) }.buttonStyle(S37ButtonStyle(kind: .plain))
+                    Button("Cancel") { app.jobs.cancel(job) }.buttonStyle(SnellButtonStyle(kind: .plain))
                 }
             }
             if let job = app.lapSimJob, job.status == .failed || job.status == .cancelled {
                 Label(job.message ?? job.status.rawValue, systemImage: "xmark.octagon")
-                    .foregroundStyle(S37.C.critical)
+                    .foregroundStyle(Snell.C.critical)
                     .textSelection(.enabled)
                 if let detail = job.detail {
-                    Text(detail).font(.system(size: 12, design: .monospaced)).foregroundStyle(S37.C.inkSecondary)
+                    Text(detail).font(.system(size: 12, design: .monospaced)).foregroundStyle(Snell.C.inkSecondary)
                         .lineLimit(6).textSelection(.enabled)
                 }
             }

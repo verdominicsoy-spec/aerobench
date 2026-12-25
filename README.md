@@ -85,9 +85,9 @@ set in Settings (the SU2_CFD binary or its folder).
 
 ## Projects and jobs
 
-The dock across the top holds the project, the four tools in working order
-(Wing Lab, Lap Sim, CAD Viewer, Flow Field) and the engine's jobs; ⌘1 to ⌘6
-switch between them.
+The tabs across the top hold the tools in working order (Wing Lab, Lap Sim,
+CAD, Flow, Prism) and the engine's jobs; the project button sits in the
+header, on the right. ⌘1 to ⌘7 switch between them.
 
 A project is a folder:
 
@@ -132,6 +132,21 @@ and overlaps alone took 52 seconds of estimates and 5½ minutes for the one
 RANS check (lap time within 0.02 s of the estimate's, lift 2.6% under, drag
 0.6% over); the RANS check is most of it and scales with cores.
 
+**Design** (a card in the inspector) fills the rules box from scratch, or
+starts from the wing on the canvas. Goals: most downforce, best efficiency,
+downforce under a drag limit, least drag for a downforce, a balance, or the
+fastest lap. The quick estimate searches every section, chord, angle, gap,
+overlap and place in the box for the promising region; then RANS decides.
+A RANS study searches a window around the estimate's best designs, starting
+from ones 2, 4 and 6 degrees clear of where the estimate says a flap
+separates (its best sits right on that line, where RANS most often stalls),
+for as long as the RANS chip says (2 hours by default). Every finalist is a
+RANS answer that converged without massive separation; with no SU2 set, the
+finalists are the estimate's and say so. More time resumes the same search.
+On problem A of docs/validation/optimiser (a NACA 4412 main and flap) the
+pick is scored against a grid of RANS runs over the same flap angles and
+gaps.
+
 **Library** (left; the toolbar's sidebar buttons hide or show it and the inspector). The NACA 4 and 5-digit set is always there; *Download the
 Library* fetches the UIUC database (about 1,600 sections, not shipped with
 AeroBench since UIUC gives no licence to redistribute it). Search, filter by
@@ -152,8 +167,10 @@ its chord; *Snap* and the angle and chord locks help. Wings start inverted
 for downforce (a bigger angle means more downforce either way up). Gap
 (trailing edge of the element in front to this one's surface) and overlap
 (along the main chord) can be typed and move the element. Overlapping or
-too-close elements turn red; an optional rules box (you place it, using
-data/rules/fs2027_aero.json as the reference) turns them purple. ⌘Z / ⇧⌘Z
+too-close elements turn red; an optional rules box (typed as length ×
+height and where its front and bottom edges sit, using
+data/rules/fs2027_aero.json as the reference) turns them purple. With a base
+car the box is the car's; turn off *Use the car's box* to type your own. ⌘Z / ⇧⌘Z
 undo and redo.
 
 **Removing things**: select an element and press Delete (or right-click it)
@@ -195,21 +212,23 @@ solver says the flow is still laminar, unstructured triangles in the
 turbulent regions and along the wakes, far field 50 chords out. (SU2 reads
 triangles and quads in 2D, not polyhedra.) SU2 runs its JST central scheme;
 on NACA 0012 at Re 6 million that matches Ladson's lift within 2% and drag
-within about 15% up to 10° (docs/DECISIONS.md has the numbers). Runs that do
-not converge are shown as not converged, not as results. A flow with no
+within about 15% up to 10° (docs/DECISIONS.md has the numbers). A run has
+converged when the mean of its last 500 iterations of Cl and Cd moved less
+than 1% over the 500 before (the forces decide, as STAR-CCM+'s asymptotic
+monitors; the residual is reported, not required), and Cl and Cd are that
+mean. Runs that do not converge are shown as not converged, not as results. A flow with no
 steady answer (vortex shedding off a separated element) shows its mean,
 labelled unsteady.
 
 *As on the car (3D)* (needs span and endplate height): the section runs at
 the angle the wing's own trailing vortices leave it. That angle comes from
-lifting line on the effective aspect ratio AR (1 + 1.9 h/b), cut by
-Wieselsberger's ground factor over a ground. The wing is solved again until
+a vortex lattice of the wing, its endplates and the gap under them, with the
+ground as a mirror. The wing is solved again until
 the angle and its lift agree, usually in one to three solves. Its Cl stands
 for the whole wing, and induced drag is added. Zerihan's front wing
 (Southampton, 2001) lands within 3% of the balance from h/c 0.45 down to
-0.13, with separation within 0.03 chord of his oil flow at every height. It
-reads 5-10% low below 0.13 chords, where the tip vortex stops rolling up,
-and 10% low in free air, about 4 points of that from his tunnel's walls
+0.09, with separation within 0.03 chord of his oil flow at every height (at
+0.067 the run does not settle yet). It reads 10% low in free air, about 4 points of that from his tunnel's walls
 (docs/validation/ground-3d). On frontwing#1 it finds the main-element stall
 STAR-CCM+ found. *Check it fully turbulent too* runs the wing again with
 SST and says when transition decides the answer (lift differs by over 5%).
@@ -219,13 +238,18 @@ layer behind it (docs/validation/uiuc-transition), so drag is shown with that
 band.
 
 The *Quick* mesh gives a multi-element answer in about 1½ minutes,
-converged to three figures (medium is the validated default). *Sweep the
+converged by the same rule (medium is the validated default). *Sweep the
 wing angle* runs several angles on one mesh, each started from the one
 before: *Quick* fits as many as it can in 5 minutes, *Through stall* goes
 from the lowest angle up with no time limit.
 
 *Help → How Accurate Is Each Solver?* (or the ? in the Wing Lab toolbar)
-puts the same comparison in the app with the validation numbers.
+puts the same comparison in the app with the validation numbers, led by the
+scorecard (`aeroengine scorecard`, aeroengine/scorecard.py): every published
+case against one rule, below stall each attached angle within ±5% lift and
+±20% drag of the tunnel, at stall Cl max within ±5% and 1.5 degrees, a run
+that did not settle never passing. It lists the known limits too, and Wing
+Lab's RANS panel says when a run falls in one.
 
 **Against wind-tunnel data.** `aeroengine validate` runs the quick
 estimate's viscous core (NeuralFoil, the whole estimate for one element)
@@ -236,14 +260,16 @@ sections, fetched from the source the first time and not committed). Today:
 
 | | Lift, mean error (attached) | Drag, mean error |
 | --- | --- | --- |
-| NACA 0012, Re 6 million | 4.6% | 2.5% |
-| E387, Re 200,000–300,000 | 4.4–4.9% | 28–37% (its laminar bubble) |
-| FX 63-137, Re 200,000–300,000 | 7–9% | 12–16% |
-| S1223, Re 200,000–300,000 | 16–21% | 5–24% |
-| All 171 UIUC runs (median) | 7.9%, 17% of runs within 5% | 8.1%, 84% within 15% |
+| NACA 0012, Re 6 million | 4.5% | 2.6% |
+| E387, Re 200,000–300,000 | 3.8–4.1% | 28–37% (its laminar bubble) |
+| FX 63-137, Re 200,000–300,000 | 3.9–4.5% | 11–15% |
+| S1223, Re 200,000–300,000 | 11–15% | 5–24% |
+| All 171 UIUC runs (median) | 4.8%, 55% of runs within 5% | 8.1%, 84% within 15% |
 
-Lift reads high almost everywhere, by about 5% on gently cambered sections
-and 15 to 20% on the most cambered (S1223, E423). No public multi-element
+(Measured 29 November 2026, estimate version 7.) Below Re 2 million a single
+section's lift is NeuralFoil's times 0.94, fitted on these runs, which takes
+out its bias (median signed error +0.5%). The most cambered sections still
+read high: S1223 by 8 to 13%, its lift slope off as well as its level. No public multi-element
 or ground-effect tables were reachable, so those rest on the RANS
 comparisons above.
 
@@ -259,7 +285,7 @@ converge is drawn faded and labelled. *Show Flow Field* still opens the
 run's flow.vtu in Finder for ParaView.
 
 **Compare** (pin in the toolbar): pin the wing as A, then keep editing. A
-stays on the canvas as a dashed purple outline, its Cp and estimate curves
+stays on the canvas as a dashed cyan outline, its Cp and estimate curves
 are drawn dashed beside the current wing's, and the results strip shows A's
 numbers and the difference from the best solver both have (CFD, else the
 estimate, else the preview). *Swap* puts A back on the canvas (undoable).
@@ -310,8 +336,14 @@ the quick estimate, else the inviscid preview with a Cd you type in (the
 same rule as the results strip). *Compare in the Lap Sim* makes car B car A
 with this wing in place of the one it replaces.
 
-**Export**: each element as a .dat, or all points as CSV, in mm in the wing's
-frame, for CATIA.
+**Export**: each element as a .dat (mm, wing frame), or the wing's points for
+a CAD tool: CATIA (the default), Fusion 360 or Designcenter NX. The CATIA file
+is in car axes (flow along −X, Z up) and goes into 3DEXPERIENCE with the
+macro `AeroBenchWingSketch_3DX.catvbs` in iCloud Drive's
+`Formula Student/Aero/Macros/CATIA`: one editable sketch with each element's
+spline, rotation point, chord and extreme points constrained to it. CATIA runs
+it through a small launcher macro created in its macro library, which reads the
+file from that folder each time.
 *Report as PDF* makes one A4 page for a design review: the wing, its
 conditions, every solver's latest answer (with ClA and CdA on the car), Cp,
 the estimate polar and the RANS flow field.
@@ -388,12 +420,20 @@ assembly tree and part names; the result is cached in
 file at the same preset is instant.
 
 Drag to orbit; pinch (or a mouse wheel, or ⌘-scroll) zooms toward the point
-under the cursor, as close as you like; two-finger scroll, shift-drag or
-right-drag pans; double-click a part to orbit around that point. Front/Back/Left/Right/Top/Bottom/Iso views, Fit,
+under the cursor, as close as you like; two-finger scroll, option-drag or
+right-drag pans; double-click a part to orbit around that point. Front/Back/Left/Right/Top/Bottom/Iso views
+(keys 1–7 once you have clicked into the view), Fit (F),
 and perspective or orthographic. Untick parts in the tree to hide them; the
 bounds readout follows what is visible. Turn on Measure and click two points;
 with Snap to vertex on, clicks snap to the nearest mesh vertex, so edges and
 corners measure exactly. STL and OBJ carry no units, so pick mm, m or in.
+*Head-tracked peek*: hold Shift over the CAD or Flow Field viewer and move your
+head to look around a part or through the flow, as if the screen were a window
+onto it (the first time, macOS asks for the camera). Where your head is when you press Shift counts as
+straight on. It moves one to one with your head, leaning in included, and the
+model sits behind the glass. Settings has an off switch. It works on
+the built-in display only, ignores clicks while you peek, and is strongest
+with one eye closed.
 *Section* cuts the visible parts with a plane across x, y or z (shown in the
 3D view) and draws the cut flat and to scale below it, with a slider for
 where it cuts and the coordinates under the pointer, to see a wing or the

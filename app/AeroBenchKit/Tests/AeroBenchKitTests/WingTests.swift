@@ -6,6 +6,22 @@ import simd
 final class PanelSolverTests: XCTestCase {
     private func naca(_ code: String) -> Airfoil { Airfoil.naca4(code)! }
 
+    func testARulesBoxIsTypedAsItsSizeAndWhereItSits() {
+        var b = RulesBox(minX: 0.1, minY: -0.05, maxX: 0.6, maxY: 0.25)
+        XCTAssertEqual(b.length, 0.5, accuracy: 1e-12)
+        XCTAssertEqual(b.height, 0.3, accuracy: 1e-12)
+        b.length = 0.7  // the front edge stays
+        XCTAssertEqual(b.minX, 0.1); XCTAssertEqual(b.maxX, 0.8, accuracy: 1e-12)
+        b.height = 0.2  // the bottom edge stays
+        XCTAssertEqual(b.minY, -0.05); XCTAssertEqual(b.maxY, 0.15, accuracy: 1e-12)
+        b.frontX = 0  // moving an edge carries the box, its size kept
+        XCTAssertEqual(b.maxX, 0.7, accuracy: 1e-12); XCTAssertEqual(b.length, 0.7, accuracy: 1e-12)
+        b.bottomY = 0.1
+        XCTAssertEqual(b.maxY, 0.3, accuracy: 1e-12); XCTAssertEqual(b.height, 0.2, accuracy: 1e-12)
+        b.length = -1  // never inside out
+        XCTAssertEqual(b.length, 0)
+    }
+
     func testSwitchingRulesBoxesKeepsEachOne() throws {
         var w = Wing()
         w.rulesBox = RulesBox(minX: 0, minY: 0, maxX: 0.5, maxY: 0.3)
@@ -579,6 +595,35 @@ final class WingRansResultTests: XCTestCase {
         XCTAssertTrue(try run("sst", re: 3e5, regions: "[]").dragCaveat!.contains("45%"))
     }
 
+    /// The scorecard's known limits, said on a run that falls in one (aeroengine/scorecard.py KNOWN_LIMITS).
+    func testARunInAKnownLimitSaysSo() throws {
+        func run(cl: Double, re: Double, model: String = "sst-lm", finite: String = "null") throws -> WingRansResult {
+            try WingRansResult.decode(resultFile: Data("""
+            {"data": {"re": \(re), "mesh": {"cells": 1, "triangles": 1, "quads": 0, "first_cell_height_m": 1e-5,
+              "layer_thickness_m": 0.01, "layers": 1}, "mesh_level": "fine", "transition": [], "model": "\(model)",
+              "model_name": "M", "iterations": 10, "converged": true, "residual_drop": 6, "cl": \(cl), "cd": 0.028,
+              "cm": 0, "elements": [], "surface": [], "regions": [], "finite": \(finite)}}
+            """.utf8))
+        }
+        // A slat (an element ahead of the main, under half its chord), transition model: near Cl max it overshoots.
+        let slatted = try run(cl: -3.5, re: 9e6).limitCaveats(chords: [0.15, 0.6, 0.2], groundHc: nil)
+        XCTAssertTrue(slatted.contains { $0.contains("slat") })
+        XCTAssertTrue(try run(cl: -3.5, re: 9e6, model: "sst").limitCaveats(chords: [0.15, 0.6, 0.2], groundHc: nil).isEmpty)
+        XCTAssertTrue(try run(cl: -3.5, re: 9e6).limitCaveats(chords: [0.6, 0.2], groundHc: nil).isEmpty)
+        // One section at low Re near zero lift.
+        XCTAssertTrue(try run(cl: 0.4, re: 3e5).limitCaveats(chords: [0.3], groundHc: nil).contains { $0.contains("zero lift") })
+        XCTAssertTrue(try run(cl: 1.4, re: 3e5).limitCaveats(chords: [0.3], groundHc: nil).isEmpty)
+        // Very close to the ground.
+        XCTAssertTrue(try run(cl: -1.7, re: 4.5e5).limitCaveats(chords: [0.22], groundHc: 0.06).contains { $0.contains("ground") })
+        XCTAssertTrue(try run(cl: -1.7, re: 4.5e5).limitCaveats(chords: [0.22], groundHc: 0.2).isEmpty)
+        // As on the car, two or more elements, aspect ratio under 4, over a ground: reads high.
+        let car = #"{"alpha_effective": 3.7, "induced_angle": 3.7, "aspect_ratio_effective": 3.9, "ground_factor": 0.7, "solves": 2, "converged": true, "cd_induced": 0.1, "span": 1.1, "endplate": 0.17}"#
+        XCTAssertTrue(try run(cl: -2.2, re: 7.5e5, finite: car).limitCaveats(chords: [0.22, 0.17], groundHc: 0.26, span: 1.1)
+            .contains { $0.contains("aspect ratio") })
+        XCTAssertFalse(try run(cl: -2.2, re: 7.5e5, finite: car).limitCaveats(chords: [0.15, 0.1], groundHc: 0.26, span: 1.1)
+            .contains { $0.contains("aspect ratio") })  // AR 4.4
+    }
+
     /// A run as on the car already holds the 3D lift and induced drag: the car gets it as it is, not scaled again.
     func testARunOnTheCarGoesToTheCarAsItIs() throws {
         var wing = Wing(elements: [WingElement(airfoil: Airfoil.naca4("4412")!, chord: 0.5, angle: 3, leadingEdge: .zero, inverted: true)])
@@ -738,6 +783,14 @@ final class WingEstimateTests: XCTestCase {
         let row = try XCTUnwrap(WingEstimate.decode(resultFile: Data(json.utf8)).rows.first)
         XCTAssertEqual(row.elements.first?.deflection, 45.6)
         XCTAssertEqual(row.why?.hasPrefix("Flap 1 is turned"), true)
+        XCTAssertNil(row.warnings)
+    }
+
+    func testDecodesTheEstimatesWarnings() throws {
+        let el = #"{"cl": -0.4, "cd": 0.01, "cm": -0.1, "cl_own": -1.2, "cd_own": 0.03, "cl_inviscid_own": -1.5, "effective_angle": 12.3, "upwash": -12.3, "transition_suction": 0.05, "transition_pressure": 0.6, "confidence": 0.99, "trusted": true, "held_below_stall": false}"#
+        let json = #"{"data": {"ref_chord": 0.44, "re": [304000], "rows": [{"alpha": 0.0, "cl": -1.9, "cd": 0.04, "trusted": true, "warnings": ["NeuralFoil finds no stall angle for flap 2's section below 25°"], "elements": [\#(el)]}]}}"#
+        let row = try XCTUnwrap(WingEstimate.decode(resultFile: Data(json.utf8)).rows.first)
+        XCTAssertEqual(row.warnings, ["NeuralFoil finds no stall angle for flap 2's section below 25°"])
     }
 }
 

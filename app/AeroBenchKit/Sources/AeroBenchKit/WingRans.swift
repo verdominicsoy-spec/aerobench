@@ -184,7 +184,32 @@ public struct WingRansResult: Codable, Equatable, Sendable {
         }
         let bubble = (regions ?? []).contains { $0.kind == "bubble" || $0.kind == "leading-edge bubble" }
         guard model == "sst-lm", bubble else { return nil }
-        return "Drag over a laminar bubble reads high: 5–34% (mean 18%) on ten UIUC sections at Re 300,000. Behind the bubble the model's turbulent layer is too thin-walled, so a trailing-edge separation shows earlier than it should. Lift came within 4% on average there."
+        return "Drag over a laminar bubble reads high: 5–34% (mean 18%) on ten UIUC sections at Re 300,000, up to 76% near Cl max. Behind the bubble the model's turbulent layer is too thin-walled, so a trailing-edge separation shows earlier than it should. Lift came within 4% on average there."
+    }
+
+    /// The scorecard's known limits this run falls in (aeroengine/scorecard.py KNOWN_LIMITS): where
+    /// RANS has been checked against the tunnel and lands outside ±5% lift or ±20% drag.
+    /// chords: the elements' chords in order; groundHc: ride height over the total chord, nil in free air.
+    public func limitCaveats(chords: [Double], groundHc: Double?, span: Double? = nil) -> [String] {
+        var out: [String] = []
+        let longest = chords.max() ?? 0
+        let slat = chords.count > 1 && (chords.first ?? 0) < 0.5 * longest
+        if slat, model == "sst-lm" {
+            out.append("A slatted wing near its maximum lift: the transition model keeps the lift rising past the tunnel's stall (30P30N +5.6% at 21°, no steady answer at 23°). Near Cl max, run Check it fully turbulent too: SST found the stall within 1%.")
+        }
+        if chords.count == 1, re < 6e5, abs(cl) < 0.8 {
+            out.append("One section at low Reynolds number near zero lift: RANS read the lift 5–16% high on UIUC sections at Re 300,000 (a laminar bubble the model places differently).")
+        }
+        if let h = groundHc, h < 0.08 {
+            out.append("Very close to the ground (h/c under 0.08): on Zerihan's wing at h/c 0.067 the run did not settle; treat the number as unchecked.")
+        }
+        if finite != nil, groundHc != nil, chords.count > 1, let b = span, b / chords.reduce(0, +) < 4 {
+            out.append("As on the car, a multi-element wing of aspect ratio under 4 over a ground: Zerihan's double-element wing (AR 2.9) read 9 to 47% high on lift and 40 to 120% high on drag. The Cl here is the mid-span section's, and on so short a wing the tips carry much less (about 14% less on average there).")
+        }
+        if finite != nil, groundHc == nil {
+            out.append("As on the car in free air: Zerihan's wing read 10% low there (about 4 points of it his tunnel's walls).")
+        }
+        return out
     }
 
     /// Each region in words, for the results panel.
@@ -295,6 +320,9 @@ public struct WingEstimate: Codable, Equatable, Sendable {
         public var separating: Bool?
         public var why: String?
         public var elements: [Element]
+        /// What the estimate cannot judge here and RANS should (a flap far past the main, a close ground,
+        /// a section with no stall in NeuralFoil's sweep).
+        public var warnings: [String]? = nil
 
         public var id: Double { alpha }
 

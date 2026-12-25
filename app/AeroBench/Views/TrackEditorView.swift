@@ -48,7 +48,7 @@ struct TrackEditorView: View {
 
     @State private var track = DrawnTrack()
     @Environment(\.undoManager) private var undo
-    @State private var undoTarget = S37UndoTarget()  // this sheet's edits, dropped when it closes
+    @State private var undoTarget = SnellUndoTarget()  // this sheet's edits, dropped when it closes
     @State private var dragStart: (track: DrawnTrack, name: String)?
     @State private var selected: Int?
     @State private var bounds = TrackMapping.Bounds(DrawnTrack())
@@ -72,14 +72,14 @@ struct TrackEditorView: View {
                         Button(app.trackName(kind)) { copy(kind) }
                     }
                 }
-                .fixedSize()
+                .snellMenuStyle()
                 .disabled(copying)
-                S37Segmented(options: [(true, "Closed"), (false, "Open")],
+                SnellSegmented(options: [(true, "Closed"), (false, "Open")],
                              selection: Binding(get: { track.closed }, set: { closed in edit(closed ? "Close Loop" : "Open Loop") { $0.closed = closed } }))
                     .fixedSize()
                     .help("Closed: a lap circuit (endurance). Open: start to finish (autocross).")
                 Button("Reverse") { edit("Reverse Track") { $0 = $0.reversed() } }
-                    .buttonStyle(S37ButtonStyle())
+                    .buttonStyle(SnellButtonStyle())
                     .disabled(!track.isUsable)
                 Spacer()
                 Group {
@@ -87,8 +87,8 @@ struct TrackEditorView: View {
                     Button { zoom *= 1.25 } label: { Label("Zoom in", systemImage: "plus.magnifyingglass") }
                 }
                 .labelStyle(.iconOnly)
-                .buttonStyle(S37ButtonStyle())
-                Button("Fit") { refit() }.buttonStyle(S37ButtonStyle())
+                .buttonStyle(SnellButtonStyle())
+                Button("Fit") { refit() }.buttonStyle(SnellButtonStyle())
             }
             .padding(12)
             Divider()
@@ -103,11 +103,11 @@ struct TrackEditorView: View {
                                 ProgressView(status ?? "Copying")
                             } else if track.nodes.isEmpty {
                                 Text("Copy a track to start from, then drag its points.")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.white.opacity(0.6))
                             }
                         }
                 }
-                .background(S37.C.surface)
+                .background(Snell.C.surface)
                 Divider()
                 sidebar(samples, issues)
                     .frame(width: 260)
@@ -115,18 +115,18 @@ struct TrackEditorView: View {
             Divider()
             HStack {
                 if let status, !copying {
-                    Label(status, systemImage: "exclamationmark.triangle").foregroundStyle(S37.C.clayInk).lineLimit(2)
+                    Label(status, systemImage: "exclamationmark.triangle").foregroundStyle(Snell.C.clayInk).lineLimit(2)
                 }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
-                    .buttonStyle(S37ButtonStyle(kind: .plain))
+                    .buttonStyle(SnellButtonStyle(kind: .plain))
                     .keyboardShortcut(.cancelAction)
                 Button("Done") {
                     app.lapSim.track.drawn = track
                     app.lapSim.track.kind = .drawn
                     dismiss()
                 }
-                .buttonStyle(S37ButtonStyle(kind: .prominent))
+                .buttonStyle(SnellButtonStyle(kind: .prominent))
                 .keyboardShortcut(.defaultAction)
                 .disabled(!track.isUsable)
             }
@@ -153,48 +153,48 @@ struct TrackEditorView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let source = track.source {
-                    Text("From \(source)").font(.headline)
+                    Text("From \(source)").font(.system(size: 15, weight: .semibold))
                 }
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
-                    GridRow { Text("Length").foregroundStyle(.secondary); Text("\(samples.last?.s ?? 0, format: .number.precision(.fractionLength(0))) m") }
-                    GridRow { Text("Points").foregroundStyle(.secondary); Text("\(track.nodes.count)") }
+                    GridRow { Text("Length").foregroundStyle(.white.opacity(0.6)); Text("\(samples.last?.s ?? 0, format: .number.precision(.fractionLength(0))) m") }
+                    GridRow { Text("Points").foregroundStyle(.white.opacity(0.6)); Text("\(track.nodes.count)") }
                     if track.isUsable {
                         GridRow {
-                            Text("Tightest turn").foregroundStyle(.secondary)
+                            Text("Tightest turn").foregroundStyle(.white.opacity(0.6))
                             Text("\(ex.minRadius, format: .number.precision(.fractionLength(1))) m radius")
                         }
                         GridRow {
-                            Text("Longest straight").foregroundStyle(.secondary)
+                            Text("Longest straight").foregroundStyle(.white.opacity(0.6))
                             Text("\(ex.longestStraight, format: .number.precision(.fractionLength(0))) m")
                         }
                     }
                 }
                 if track.isUsable {
                     if issues.isEmpty {
-                        Label("Within the FS layout rules", systemImage: "checkmark.circle").foregroundStyle(S37.C.sageInk)
+                        Label("Within the FS layout rules", systemImage: "checkmark.circle").foregroundStyle(Snell.C.sageInk)
                     } else {
                         VStack(alignment: .leading, spacing: 6) {
                             ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
                                 Label(describe(issue), systemImage: "exclamationmark.triangle")
-                                    .foregroundStyle(issue.kind == .tooTight ? S37.C.critical : S37.C.clayInk)
+                                    .foregroundStyle(issue.kind == .tooTight ? Snell.C.critical : Snell.C.clayInk)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             Text("FS rules D 7.1.1 and D 6.1.1.")
-                                .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkSecondary)
+                                .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                         }
                     }
                 }
                 if let i = selected, i < track.nodes.count {
                     Divider()
-                    Text("Point \(i + 1)").font(.headline)
+                    Text("Point \(i + 1)").font(.system(size: 15, weight: .semibold))
                     Text("x \(track.nodes[i].x, format: .number.precision(.fractionLength(1))) m, y \(track.nodes[i].y, format: .number.precision(.fractionLength(1))) m")
-                        .font(.callout.monospacedDigit())
-                    Button("Delete point", action: deleteSelected).buttonStyle(S37ButtonStyle())
+                        .font(.system(size: 14).monospacedDigit())
+                    Button("Delete point", action: deleteSelected).buttonStyle(SnellButtonStyle())
                         .disabled(track.nodes.count <= (track.closed ? 3 : 2))
                 }
                 Divider()
                 Text("Drag a point to move it, its handles to bend the line. Click the line to add a point; Delete removes the selected one. Drag empty space to pan. The band is the 3 m minimum width; the triangle marks the start and direction.")
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(14)
         }
@@ -226,25 +226,25 @@ struct TrackEditorView: View {
             grid.move(to: m.view(SIMD2(lo.x, y)))
             grid.addLine(to: m.view(SIMD2(hi.x, y)))
         }
-        ctx.stroke(grid, with: .color(S37.C.separator), lineWidth: 1)
-        ctx.draw(Text("Grid \(Int(step)) m").font(.caption).foregroundStyle(.secondary),
+        ctx.stroke(grid, with: .color(Snell.C.separator), lineWidth: 1)
+        ctx.draw(Text("Grid \(Int(step)) m").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)),
                  at: CGPoint(x: 10, y: size.height - 10), anchor: .bottomLeading)
 
         guard samples.count > 1 else { return }
         let line = path(samples, 0, samples.count, m)
         // Opaque: a translucent band shows blotches where the renderer overlaps pieces of a long stroke.
-        ctx.stroke(line, with: .color(S37.C.sage.mix(with: S37.C.surface, by: 0.75)),
+        ctx.stroke(line, with: .color(Snell.C.sage.mix(with: Snell.C.surface, by: 0.75)),
                    style: StrokeStyle(lineWidth: max(3 * m.scale, 2), lineCap: .round, lineJoin: .round))
-        ctx.stroke(line, with: .color(S37.C.ink), lineWidth: 1.5)
+        ctx.stroke(line, with: .color(Snell.C.ink), lineWidth: 1.5)
         let pts = track.closed ? samples.count - 1 : samples.count
         for issue in issues {
-            let colour: Color = issue.kind == .tooTight ? S37.C.critical : S37.C.clayInk
+            let colour: Color = issue.kind == .tooTight ? Snell.C.critical : Snell.C.clayInk
             ctx.stroke(path(samples, issue.start, issue.count, m, wrap: pts), with: .color(colour), lineWidth: 4)
             let mid = samples[(issue.start + issue.count / 2) % pts]
             let label = issue.kind == .tooTight
                 ? "R \(issue.value.formatted(.number.precision(.fractionLength(1)))) m"
                 : "\(issue.value.formatted(.number.precision(.fractionLength(0)))) m"
-            ctx.draw(Text(label).font(.caption.bold()).foregroundStyle(colour),
+            ctx.draw(Text(label).font(.system(size: 12, weight: .medium).bold()).foregroundStyle(colour),
                      at: m.view(SIMD2(mid.x, mid.y)) + CGSize(width: 8, height: -8), anchor: .bottomLeading)
         }
 
@@ -259,9 +259,9 @@ struct TrackEditorView: View {
             tri.addLine(to: p + CGSize(width: n.dx * 7, height: n.dy * 7))
             tri.addLine(to: p + CGSize(width: -n.dx * 7, height: -n.dy * 7))
             tri.closeSubpath()
-            ctx.fill(tri, with: .color(S37.C.sageInk))
+            ctx.fill(tri, with: .color(Snell.C.sageInk))
             if !track.closed, let last = samples.last {
-                ctx.draw(Text("Finish").font(.caption.bold()), at: m.view(SIMD2(last.x, last.y)) + CGSize(width: 8, height: 8), anchor: .topLeading)
+                ctx.draw(Text("Finish").font(.system(size: 12, weight: .medium).bold()), at: m.view(SIMD2(last.x, last.y)) + CGSize(width: 8, height: 8), anchor: .topLeading)
             }
         }
 
@@ -273,13 +273,13 @@ struct TrackEditorView: View {
                     var arm = Path()
                     arm.move(to: p)
                     arm.addLine(to: q)
-                    ctx.stroke(arm, with: .color(S37.C.inkSecondary), lineWidth: 1)
-                    ctx.fill(Path(ellipseIn: CGRect(x: q.x - 4, y: q.y - 4, width: 8, height: 8)), with: .color(S37.C.inkSecondary))
+                    ctx.stroke(arm, with: .color(Snell.C.inkSecondary), lineWidth: 1)
+                    ctx.fill(Path(ellipseIn: CGRect(x: q.x - 4, y: q.y - 4, width: 8, height: 8)), with: .color(Snell.C.inkSecondary))
                 }
             }
             let box = CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)
-            ctx.fill(Path(box), with: .color(i == selected ? S37.C.sage : S37.C.surfaceRaised))
-            ctx.stroke(Path(box), with: .color(S37.C.ink), lineWidth: 1)
+            ctx.fill(Path(box), with: .color(i == selected ? Snell.C.sage : Snell.C.surfaceRaised))
+            ctx.stroke(Path(box), with: .color(Snell.C.ink), lineWidth: 1)
         }
     }
 

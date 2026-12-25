@@ -42,19 +42,6 @@ enum Tool: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The space-filling curve behind the tool
-    var motif: S37Motif {
-        switch self {
-        case .project: .hilbert
-        case .wingLab: .terdragon
-        case .lapSim: .moore  // a closed loop, like a circuit
-        case .cadViewer: .peano
-        case .flowField: .gosper  // the flowsnake
-        case .prismLayer: .sierpinski
-        case .jobs: .dragon
-        }
-    }
-
     /// The dock's tools; the project sits in the header.
     static let docked: [Tool] = [.wingLab, .lapSim, .cadViewer, .flowField, .prismLayer, .jobs]
 
@@ -66,18 +53,14 @@ struct ContentView: View {
     @Environment(AppState.self) private var app
     @Environment(\.undoManager) private var undo
     @State private var takeaway: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        S37Root(motif: app.tool.motif) {
-            VStack(alignment: .leading, spacing: 0) {
+        SnellRoot {
+            VStack(alignment: .leading, spacing: 12) {
                 ToolHeader(takeaway: takeaway)
-                    .padding(.horizontal, S37.Space.s4)
-                    .padding(.top, S37.Space.s1)
-                    .padding(.bottom, 2)
                 if app.updatesBehind > 0, !app.updateDismissed {
                     UpdateBanner()
-                        .padding(.horizontal, S37.Space.s4)
-                        .padding(.bottom, S37.Space.s2)
                 }
                 Group {
                     switch app.tool {
@@ -97,18 +80,17 @@ struct ContentView: View {
                         JobsView()
                     }
                 }
-                .padding(.horizontal, 6)
+                .id(app.tool)
+                .transition(Snell.appear(reduce: reduceMotion))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onPreferenceChange(ToolTakeawayKey.self) { takeaway = $0 }
-                Dock(selection: Binding(get: { app.tool }, set: { app.tool = $0 }), tools: Tool.docked) { tool in
-                    tool == .jobs && app.jobs.runningCount > 0 ? "Jobs · \(app.jobs.runningCount)" : tool.dockTitle
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, S37.Space.s1)
-                .padding(.bottom, S37.Space.s3)
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 2)
+            .padding(.bottom, 16)
+            .ignoresSafeArea(.container, edges: .top)  // the header shares the traffic lights' row
         }
-        .foregroundStyle(S37.C.ink)
+        .foregroundStyle(Snell.C.ink)
         .navigationTitle(windowTitle)
         .task { app.setUpBundledEngineIfNeeded() }
         .onAppear {
@@ -160,40 +142,98 @@ struct ToolTakeawayKey: PreferenceKey {
     static func reduce(value: inout String?, nextValue: () -> String?) { value = nextValue() ?? value }
 }
 
-/// The Fraunces title on the left, the tool's takeaway (if any) beside it,
-/// and on the right the project, which opens its screen.
+/// Snell's header, in the traffic lights' row: the tools as lit-pill tabs, centred (the chosen tab
+/// names the screen, so there is no title), the project and Settings on the right; the tool's
+/// takeaway (if any) centred under it.
 struct ToolHeader: View {
     @Environment(AppState.self) private var app
     var takeaway: String?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: S37.Space.s6) {
-            Text(app.tool.title).font(.fraunces(24)).foregroundStyle(S37.C.ink)
-                .lineLimit(1).fixedSize()
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Color.clear.frame(width: 60, height: 1)  // the traffic lights
+                ToolActions()
+                Spacer(minLength: 8)
+                SnellSegmented(options: Tool.docked.map { tool in
+                    (tool, tool == .jobs && app.jobs.runningCount > 0 ? "Jobs · \(app.jobs.runningCount)" : tool.dockTitle)
+                }, selection: Binding(get: { app.tool }, set: { app.tool = $0 }))
+                .fixedSize()
+                .layoutPriority(1)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Tools")
+                Spacer(minLength: 8)
+                if app.jobs.runningCount > 0 {
+                    Text(app.jobs.runningCount == 1 ? "1 job running" : "\(app.jobs.runningCount) jobs running")
+                        .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                }
+                Button { app.tool = .project } label: {
+                    Label(projectLabel, systemImage: Tool.project.symbol).lineLimit(1).truncationMode(.middle)
+                }
+                .buttonStyle(SnellButtonStyle())
+                .frame(maxWidth: 160, alignment: .trailing)
+                SettingsLink { Label("Settings", systemImage: "gearshape") }
+                    .buttonStyle(SnellIconButtonStyle())
+            }
+            .frame(minHeight: 34)
             if let takeaway {
-                Text(takeaway).font(.system(size: 14, weight: .medium)).foregroundStyle(S37.C.inkSecondary)
-                    .lineLimit(2).frame(maxWidth: 520, alignment: .leading)
+                Text(takeaway).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
             }
-            Spacer(minLength: S37.Space.s3)
-            if app.jobs.runningCount > 0 {
-                Text(app.jobs.runningCount == 1 ? "1 job running" : "\(app.jobs.runningCount) jobs running")
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.sageInk).lineLimit(1)
-            }
-            Button { app.tool = .project } label: {
-                Label(projectLabel, systemImage: Tool.project.symbol).lineLimit(1)
-            }
-            .buttonStyle(S37ButtonStyle())
-            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-            SettingsLink { Label("Settings", systemImage: "gearshape").labelStyle(.iconOnly) }
-                .buttonStyle(S37ButtonStyle())
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
         }
-        .s37HeaderShadow()
     }
 
     private var projectLabel: String {
         guard let project = app.project else { return "No project" }
         return app.hasUnsavedChanges ? "\(project.manifest.name), edited" : project.manifest.name
+    }
+}
+
+/// The current tool's own actions, as round glass buttons in the header row (Snell has no
+/// window toolbar)
+struct ToolActions: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        HStack(spacing: 6) {
+            switch app.tool {
+            case .wingLab:
+                let lab = app.wingLab
+                Button { lab.showLibrary.toggle() } label: { Label("Library", systemImage: "sidebar.left") }
+                    .buttonStyle(SnellIconButtonStyle())
+                    .help(lab.showLibrary ? "Hide library (⌥⌘L)" : "Show library (⌥⌘L)")
+                Menu {
+                    Button(lab.pinned == nil ? "Pin This Wing as A" : "Pin This Wing as A Instead") { lab.pinCurrent() }
+                        .disabled(lab.wing.elements.isEmpty)
+                    Button("Swap A and This Wing") { lab.swapWithPinned() }
+                        .disabled(lab.pinned == nil)
+                    Button("Clear A") { lab.pinned = nil }
+                        .disabled(lab.pinned == nil)
+                } label: {
+                    Label("Compare", systemImage: lab.pinned == nil ? "pin" : "pin.fill")
+                }
+                .snellMenuStyle()
+                .help("Pin a design as A to compare the wing you edit against it")
+                Button { openWindow(id: "accuracy") } label: { Label("Accuracy", systemImage: "questionmark.circle") }
+                    .buttonStyle(SnellIconButtonStyle())
+                    .help("How far to trust each solver")
+                Button { lab.showInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
+                    .buttonStyle(SnellIconButtonStyle())
+                    .help(lab.showInspector ? "Hide inspector (⌥⌘I)" : "Show inspector (⌥⌘I)")
+            case .project where app.project != nil:
+                Button { app.saveProject() } label: { Label("Save", systemImage: "square.and.arrow.down") }
+                    .buttonStyle(SnellIconButtonStyle())
+                    .disabled(!app.hasUnsavedChanges)
+                    .help("Save")
+                Button { app.revealProject() } label: { Label("Reveal in Finder", systemImage: "folder") }
+                    .buttonStyle(SnellIconButtonStyle())
+                    .help("Reveal in Finder")
+            default:
+                EmptyView()
+            }
+        }
     }
 }
 
@@ -203,7 +243,7 @@ struct EngineSetupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Setting up the engine").font(.title3.bold())
+            Text("Setting up the engine").font(.system(size: 15, weight: .semibold).bold())
             switch app.engineSetup?.phase {
             case .working(let message):
                 HStack(spacing: 10) {
@@ -211,22 +251,22 @@ struct EngineSetupView: View {
                     Text(message)
                 }
                 Text("The engine's Python packages (NeuralFoil, gmsh, Optuna and the rest) are installed once into ~/Library/Application Support/AeroBench.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
             case .needsUV:
                 Text("AeroBench sets up its engine with uv, which is not installed. Install it with Homebrew (brew install uv) and reopen AeroBench, or let AeroBench install it from astral.sh.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    Button("Install uv") { app.installUVAndSetUp() }.buttonStyle(S37ButtonStyle(kind: .prominent))
+                    Button("Install uv") { app.installUVAndSetUp() }.buttonStyle(SnellButtonStyle(kind: .prominent))
                     Button("Later") { app.engineSetup = nil }
                 }
             case .failed(let why):
-                Text("The setup did not finish.").foregroundStyle(S37.C.critical)
-                ScrollView { Text(why).font(.caption.monospaced()).textSelection(.enabled) }.frame(maxHeight: 160)
+                Text("The setup did not finish.").foregroundStyle(Snell.C.critical)
+                ScrollView { Text(why).font(.system(size: 12, weight: .medium).monospaced()).textSelection(.enabled) }.frame(maxHeight: 160)
                 HStack {
                     Button("Try Again") {
                         if let source = BundledEngine.source() { app.runEngineSetup(source: source, home: BundledEngine.home) }
                     }
-                    .buttonStyle(S37ButtonStyle(kind: .prominent))
+                    .buttonStyle(SnellButtonStyle(kind: .prominent))
                     Button("Close") { app.engineSetup = nil }
                 }
             case .done, nil:
@@ -244,17 +284,17 @@ struct UpdateBanner: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "arrow.down.circle").foregroundStyle(S37.C.sageInk)
+            Image(systemName: "arrow.down.circle").foregroundStyle(Snell.C.sageInk)
             Text(app.updatesBehind == 1 ? "There is an update since this build." : "There are \(app.updatesBehind) updates since this build.")
             Text("Update & Restart pulls it, rebuilds (a minute or two) and reopens; your project is saved first.")
-                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
             Spacer()
             Button("Later") { app.updateDismissed = true }
-                .buttonStyle(S37ButtonStyle(kind: .plain))
+                .buttonStyle(SnellButtonStyle(kind: .plain))
             // glass, not prominent: the tool below keeps the screen's one prominent button
             Button("Update & Restart") { app.updateAndRestart() }
-                .buttonStyle(S37ButtonStyle())
+                .buttonStyle(SnellButtonStyle())
         }
-        .s37Pane(radius: 22 + S37.Space.s2, padding: S37.Space.s2)  // concentric with the 44-point capsule buttons
+        .snellPane(padding: 10)
     }
 }

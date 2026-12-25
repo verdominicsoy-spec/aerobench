@@ -54,10 +54,18 @@ public struct WingDesignResult: Decodable, Sendable {
     public var goal: String
     public var box: [Double]
     public var base: Base
-    public var study: WingStudy
+    public var study: WingStudy  // the RANS study when RANS refined, else the estimate's
     public var finalists: [Finalist]
+    /// The estimate study that found the region, when RANS then refined it.
+    public var estimateStudy: WingStudy?
+    /// RANS decided the finalists (refined, or checked them); false or nil: the estimate's, unchecked.
+    public var checked: Bool?
     /// Span and endplate (m) when the study ran as on the car: its Cl and Cd are then already 3D.
     public var finite: [String: Double]?
+    enum CodingKeys: String, CodingKey {
+        case goal, box, base, study, finalists, checked, finite
+        case estimateStudy = "estimate_study"
+    }
 
     /// A finalist's Cl and Cd (on the study's reference chord `ref`) as section numbers for a card
     /// of `wing`: moved to the wing's own chord and, when the study ran as on the car, the 3D

@@ -18,7 +18,7 @@ extension AppState {
         let wing = wingLab.wing
         let pts = wing.elements.flatMap { $0.placed() }
         let lo = SIMD2(pts.map(\.x).min() ?? 0, pts.map(\.y).min() ?? 0)
-        if let s = car.setup {
+        if let s = car.setup, !wing.rulesBoxTyped {  // a typed box is designed in as without a car
             let end = wing.rulesFor
             let b = CarRules.box(end, setup: s, span: wing.span)  // the rear starts at the lowest band its span fits
             var offset: SIMD2<Double>?
@@ -63,9 +63,11 @@ extension AppState {
         }
         p["cda_cap"] = .double(d.cdaCap)
         p["rear_target"] = .double(d.rearTarget / 100)
+        p["cla_target"] = .double(d.claTarget ?? 1.0)
         p["trials"] = .int(lab.optimise.trials)
         p["sampler"] = .string(lab.optimise.sampler)
-        p["checks"] = .int(settings.su2Executable == nil ? 0 : d.checks)
+        p["checks"] = .int(0)
+        p["refine_minutes"] = .double(settings.su2Executable == nil ? 0 : d.ransMinutes)
         p["min_thickness"] = .double(d.minThickness / 100)
         p["min_gap"] = .double(wing.minGap)
         if d.goal == .minLapTime { p["lap"] = try lapObjectiveParams() }
@@ -80,18 +82,21 @@ extension AppState {
         return p
     }
 
-    /// Runs the Design card: a new study, or the last one resumed while nothing but the RANS checks changed.
-    func runDesign() {
+    /// Runs the Design card: a new study, or the last one resumed while nothing but the RANS time changed.
+    /// moreMinutes: a one-off RANS time for this run (Search 1 h More), not saved to the card.
+    func runDesign(moreMinutes: Double? = nil) {
         let lab = wingLab
         var params: [String: JSONValue]
         do {
             params = try designParams()
+            if let m = moreMinutes, settings.su2Executable != nil { params["refine_minutes"] = .double(m) }
         } catch {
             show("The design cannot start", error)
             return
         }
         var keyed = params
         keyed["checks"] = nil
+        keyed["refine_minutes"] = nil  // more RANS time resumes the same studies
         let key = (try? String(decoding: AeroJSON.encoder().encode(JSONValue.object(keyed)), as: UTF8.self)) ?? UUID().uuidString
         if key != lab.designKey || lab.designName == nil {
             lab.designName = nextDesignName()

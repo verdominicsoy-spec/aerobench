@@ -176,6 +176,17 @@ the runs the estimate's corrections were fitted to.
   study bests (design-4 and design-6, which RANS held). So it is a
   conservative "needs RANS" test, not a separation predictor. The flags the
   optimiser uses flag none of the 6.
+- Estimate version 7 (19 Nov 2026) judges the last element on its pressure
+  side too: met by the flow from that side, it separates once the peak there
+  passes 9 (`estimate.PRESSURE_PEAK_LIMIT`). Rerun on every saved RANS result
+  it calls 3 of the 8 out-of-sample runs that separated or did not settle
+  separating (design-7, and two single elements set the wrong way, added
+  since), with no attached run called separating. Version 5 had the rule on
+  every element and called design-12 too, but RANS reruns with its Flap 1
+  turned 2.3 to 14 degrees past the main stalled that flap from its suction
+  side every time, so the reason it gave was wrong (DECISIONS.md, 19 Nov).
+  Still missed: design-12 and study-2, both with the main 5 to 7 degrees past
+  its stall in place, where others held 4 to 14; only RANS tells them apart.
 - The rank numbers come from 5 to 11 different wings across studies, not
   from the trials of one study. Read them as a sanity check, not a measure.
   The 22 RANS trials of the overnight study, on which DECISIONS.md quotes a
@@ -318,3 +329,58 @@ front-element limits (`docs/validation/published/README.md`). Separation lines i
 degrees moved with it, so the picks and margins quoted above may have moved too.
 The audit was not rerun. The margin test
 (`test_the_estimate_study_keeps_off_the_deflection_line`) still passes.
+
+## Acceptance: Design's way against the true RANS optimum (30 Nov 2026)
+
+`rans_truth.py` ran problem A (NACA 4412 main 300 mm at 3 deg, flap 140 mm;
+flap angle and gap free; most downforce; free air, 15 m/s) on a grid of 54
+RANS runs, SST-LM on the quick mesh as Wing Lab runs it (`rans_truth.json`).
+Counting only runs that converged without massive separation (leading-edge
+stall, or trailing-edge separation over 30% of the flap), the best is a
+9 mm gap with the flap at 29 deg: Cl 2.053. The landscape is a narrow ridge
+in the gap: at 6 mm the flap does not settle above 27 deg, at 12 mm it
+separates from 27 deg, and the best of either is 7 to 10% lower.
+
+`acceptance.py` then ran Design's way: 150 estimate trials (the estimate's
+best: flap 26.0 deg, gap 10.4 mm), then `optimise.refine` for 60 minutes on
+6 cores (28 RANS runs) from seeds 2, 4 and 6 deg clear of the estimate's
+separation line. Its pick: flap 29.6 deg, gap 10.6 mm, Cl 2.084, converged
+without massive separation, 1.5% above the grid's best (it lies between grid
+points). The test asks for no more than 2% short: **pass**
+(`acceptance.json`). The estimate alone would have stopped at 26 deg, about
+5% short by the grid.
+
+One problem with two variables; ground effect, three elements and the
+drag-capped goal are still to come. On a two-element design in strong ground
+effect (FX 74 sections, h/c about 0.18), RANS settled on neither the seeds nor
+the starting layout in 4,000 iterations (residual down 0.9 to 3.4 orders, the
+mean still drifting), so Design reported no confirmed design: longer runs or
+an unsteady treatment are needed there.
+
+
+### Problem G: A's wing over a ground (30 Nov 2026)
+
+Problem A's wing (gap 12 mm) over a moving ground at 15 m/s, with the ride
+height (ground to the lowest point, 40 to 220 mm) and the flap angle (15 to
+36 deg) free, most downforce. `rans_truth.py ... G` ran a 6 by 6 grid (36
+RANS runs, quick mesh, SST-LM). Only 14 converged without massive separation;
+below 80 mm most runs did not settle (residual down 0.8 to 1.7 orders, or
+unsteady). The best usable point: 60 mm, flap 21 deg, Cl 4.115.
+
+First run (60 min, 56 RANS runs): the estimate's best was 103 mm at 24.6 deg,
+so the RANS window (a quarter of each range, centred on the first seed) ran
+80 to 125 mm. RANS's best, 80.7 mm at 23.1 deg (Cl 3.820), sat on the window's
+lower edge: the true optimum lay outside it. 7.2% short: **outside** (the test
+allows 2%).
+
+Fix: when RANS's best sits within 10% of an inner edge of its window, the
+window recentres on it with one probe half a window past the edge, while time
+remains (up to six windows; trials from every window are kept, renumbered).
+`test_refine_follows_a_rans_best_past_its_window` pins it.
+
+Rerun with the fix (fresh, 50 min, 47 RANS runs): the same pick, 80.7 mm at
+23.1 deg, Cl 3.833, 6.8% short: **outside**. The window never moved: the
+first window's session runs to the overall deadline, so no time is left to
+follow its best. The follow fires only when a window ends on its trial cap.
+Still to do: give each window a share of the time (for example half of what
+remains) so the follow can run, then rerun G.

@@ -1,0 +1,1883 @@
+{
+ "date": "2026-11-30T08:37:41",
+ "rule": {
+  "lift": 0.05,
+  "drag": 0.2,
+  "cl_max": 0.05,
+  "stall_deg": 1.5
+ },
+ "cases": [
+  {
+   "key": "30p30n",
+   "name": "30P30N three-element wing",
+   "source": "NASA LTPT",
+   "regime": {
+    "re": 9000000.0,
+    "elements": 3,
+    "ground_hc": null
+   },
+   "model": "sst-lm, quick mesh",
+   "points": [
+    {
+     "alpha": 8.1,
+     "tunnel_cl": 3.1354,
+     "cl": 3.161558825,
+     "lift_err": 0.008343058301971039,
+     "tunnel_cd": null,
+     "cd": null,
+     "drag_err": null,
+     "pass": true
+    },
+    {
+     "alpha": 16.21,
+     "tunnel_cl": 3.9763,
+     "cl": 4.05608961,
+     "lift_err": 0.02006629529965036,
+     "tunnel_cd": null,
+     "cd": null,
+     "drag_err": null,
+     "pass": true
+    }
+   ],
+   "cl_max": {
+    "tunnel": 4.278,
+    "alpha_tunnel": 21.34,
+    "model": 4.518183085,
+    "alpha_model": 21.34,
+    "err": 0.05614377863487632,
+    "pass": false,
+    "why": "RANS does not reach its stall (converged to 21.34 deg, still rising)"
+   },
+   "lift_pass": true,
+   "drag_pass": null,
+   "pass": false,
+   "why": "RANS does not reach its stall (converged to 21.34 deg, still rising)"
+  },
+  {
+   "key": "nlr-7301-gap-26",
+   "name": "NLR 7301 main and flap, gap 2.6%",
+   "source": "NLR (AGARD AR-138 A2)",
+   "regime": {
+    "re": 2510000.0,
+    "elements": 2,
+    "ground_hc": null
+   },
+   "model": "sst-lm, quick mesh",
+   "points": [
+    {
+     "alpha": 13.1,
+     "tunnel_cl": 3.141,
+     "cl": 3.221154178,
+     "lift_err": 0.02551868131168415,
+     "tunnel_cd": 0.0445,
+     "cd": 0.04100972599,
+     "drag_err": -0.07843312382022462,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": true,
+   "drag_pass": true,
+   "pass": true,
+   "why": null
+  },
+  {
+   "key": "nlr-7301-gap-13",
+   "name": "NLR 7301 main and flap, gap 1.3%",
+   "source": "NLR (AGARD AR-138 A2)",
+   "regime": {
+    "re": 2510000.0,
+    "elements": 2,
+    "ground_hc": null
+   },
+   "model": "sst-lm, quick mesh",
+   "points": [
+    {
+     "alpha": 6.0,
+     "tunnel_cl": 2.416,
+     "cl": 2.4236419571633334,
+     "lift_err": 0.0031630617397903522,
+     "tunnel_cd": 0.0229,
+     "cd": 0.0235815440665,
+     "drag_err": 0.029761749628820923,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": true,
+   "drag_pass": true,
+   "pass": true,
+   "why": null
+  },
+  {
+   "key": "uiuc-s1223",
+   "name": "S1223 at Re 299,100",
+   "source": "UIUC",
+   "regime": {
+    "re": 299100.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": 0.48,
+     "tunnel_cl": 1.131,
+     "cl": 1.2330547342,
+     "lift_err": 0.09023407091069849,
+     "tunnel_cd": 0.0164,
+     "cd": 0.020135793981599998,
+     "drag_err": 0.2277923159512193,
+     "pass": false
+    },
+    {
+     "alpha": 2.05,
+     "tunnel_cl": 1.282,
+     "cl": 1.3868599255,
+     "lift_err": 0.08179401365054602,
+     "tunnel_cd": 0.0187,
+     "cd": 0.021953356362249998,
+     "drag_err": 0.17397627605614951,
+     "pass": false
+    },
+    {
+     "alpha": 3.6,
+     "tunnel_cl": 1.429,
+     "cl": 1.538705815,
+     "lift_err": 0.07677103918824343,
+     "tunnel_cd": 0.02,
+     "cd": 0.023747765082,
+     "drag_err": 0.18738825410000004,
+     "pass": false
+    },
+    {
+     "alpha": 5.1,
+     "tunnel_cl": 1.548,
+     "cl": 1.6751365271,
+     "lift_err": 0.08212953947028424,
+     "tunnel_cd": 0.0212,
+     "cd": 0.026233603935,
+     "drag_err": 0.23743414787735842,
+     "pass": false
+    },
+    {
+     "alpha": 6.61,
+     "tunnel_cl": 1.671,
+     "cl": 1.8035605511550001,
+     "lift_err": 0.07933007250448838,
+     "tunnel_cd": 0.0232,
+     "cd": 0.02925061937585,
+     "drag_err": 0.26080255930387936,
+     "pass": false
+    },
+    {
+     "alpha": 8.21,
+     "tunnel_cl": 1.8,
+     "cl": 1.92933827614,
+     "lift_err": 0.07185459785555552,
+     "tunnel_cd": 0.0257,
+     "cd": 0.03296671175635,
+     "drag_err": 0.2827514302081712,
+     "pass": false
+    },
+    {
+     "alpha": 9.7,
+     "tunnel_cl": 1.91,
+     "cl": 2.0317974318,
+     "lift_err": 0.06376828890052352,
+     "tunnel_cd": 0.0281,
+     "cd": 0.037312266859499996,
+     "drag_err": 0.3278386782740212,
+     "pass": false
+    },
+    {
+     "alpha": 11.22,
+     "tunnel_cl": 2.016,
+     "cl": 2.1285516701237004,
+     "lift_err": 0.0558292014502482,
+     "tunnel_cd": 0.0307,
+     "cd": 0.043193481525030004,
+     "drag_err": 0.40695379560358313,
+     "pass": false
+    },
+    {
+     "alpha": 12.84,
+     "tunnel_cl": 2.116,
+     "cl": 2.2462809940674004,
+     "lift_err": 0.061569467895746854,
+     "tunnel_cd": 0.0336,
+     "cd": 0.051002074766152,
+     "drag_err": 0.5179188918497619,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at -2.68 deg, -1.02 deg, 14.74 deg, 16.38 deg"
+  },
+  {
+   "key": "uiuc-e423",
+   "name": "E423 at Re 296,900",
+   "source": "UIUC",
+   "regime": {
+    "re": 296900.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -2.31,
+     "tunnel_cl": 0.727,
+     "cl": 0.67296608193,
+     "lift_err": -0.07432450903713896,
+     "tunnel_cd": 0.0168,
+     "cd": 0.024088786087050004,
+     "drag_err": 0.43385631470535746,
+     "pass": false
+    },
+    {
+     "alpha": -0.76,
+     "tunnel_cl": 0.883,
+     "cl": 0.86858460523368,
+     "lift_err": -0.016325475386545905,
+     "tunnel_cd": 0.0158,
+     "cd": 0.018341460127429335,
+     "drag_err": 0.16085190679932487,
+     "pass": true
+    },
+    {
+     "alpha": 0.76,
+     "tunnel_cl": 1.035,
+     "cl": 1.02651008184368,
+     "lift_err": -0.008202819474705152,
+     "tunnel_cd": 0.0168,
+     "cd": 0.018624543342829335,
+     "drag_err": 0.1086037704065081,
+     "pass": true
+    },
+    {
+     "alpha": 2.3,
+     "tunnel_cl": 1.187,
+     "cl": 1.18054912235,
+     "lift_err": -0.005434606276326938,
+     "tunnel_cd": 0.0173,
+     "cd": 0.0193813189255,
+     "drag_err": 0.12030745234104057,
+     "pass": true
+    },
+    {
+     "alpha": 3.83,
+     "tunnel_cl": 1.328,
+     "cl": 1.323766630535,
+     "lift_err": -0.003187778211596446,
+     "tunnel_cd": 0.0177,
+     "cd": 0.020185442073549997,
+     "drag_err": 0.14042045613276818,
+     "pass": true
+    },
+    {
+     "alpha": 5.36,
+     "tunnel_cl": 1.463,
+     "cl": 1.45760710124,
+     "lift_err": -0.0036861919070403566,
+     "tunnel_cd": 0.0177,
+     "cd": 0.0227254821484,
+     "drag_err": 0.2839255451073445,
+     "pass": false
+    },
+    {
+     "alpha": 6.89,
+     "tunnel_cl": 1.597,
+     "cl": 1.58029235053,
+     "lift_err": -0.01046189697557923,
+     "tunnel_cd": 0.019,
+     "cd": 0.025847180176549998,
+     "drag_err": 0.36037790402894726,
+     "pass": false
+    },
+    {
+     "alpha": 8.44,
+     "tunnel_cl": 1.716,
+     "cl": 1.6900467182399999,
+     "lift_err": -0.015124290069930137,
+     "tunnel_cd": 0.0204,
+     "cd": 0.029652963629999998,
+     "drag_err": 0.45357664852941154,
+     "pass": false
+    },
+    {
+     "alpha": 9.93,
+     "tunnel_cl": 1.827,
+     "cl": 1.77794184953,
+     "lift_err": -0.026851751762452143,
+     "tunnel_cd": 0.0221,
+     "cd": 0.0342271768375,
+     "drag_err": 0.5487410333710405,
+     "pass": false
+    },
+    {
+     "alpha": 11.47,
+     "tunnel_cl": 1.937,
+     "cl": 1.8323802038850001,
+     "lift_err": -0.05401125251161587,
+     "tunnel_cd": 0.0237,
+     "cd": 0.041796520686000004,
+     "drag_err": 0.7635662736708864,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at 13.01 deg"
+  },
+  {
+   "key": "uiuc-sd7037",
+   "name": "SD7037 at Re 302,200",
+   "source": "UIUC",
+   "regime": {
+    "re": 302200.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -2.9,
+     "tunnel_cl": 0.007,
+     "cl": 0.02829523760834836,
+     "lift_err": 0.053238094020870895,
+     "tunnel_cd": 0.0119,
+     "cd": 0.0127854087201275,
+     "drag_err": 0.0744040941283612,
+     "pass": false
+    },
+    {
+     "alpha": -1.42,
+     "tunnel_cl": 0.161,
+     "cl": 0.19647899257236368,
+     "lift_err": 0.08869748143090918,
+     "tunnel_cd": 0.0101,
+     "cd": 0.010381176665524499,
+     "drag_err": 0.027839273814306873,
+     "pass": false
+    },
+    {
+     "alpha": 0.18,
+     "tunnel_cl": 0.312,
+     "cl": 0.377438532775,
+     "lift_err": 0.1635963319375,
+     "tunnel_cd": 0.0075,
+     "cd": 0.00813886580827,
+     "drag_err": 0.08518210776933335,
+     "pass": false
+    },
+    {
+     "alpha": 1.94,
+     "tunnel_cl": 0.505,
+     "cl": 0.5690247561749999,
+     "lift_err": 0.12678169539603945,
+     "tunnel_cd": 0.0079,
+     "cd": 0.00876906637091,
+     "drag_err": 0.1100084013810125,
+     "pass": false
+    },
+    {
+     "alpha": 3.61,
+     "tunnel_cl": 0.682,
+     "cl": 0.7481335170535,
+     "lift_err": 0.09696996635410542,
+     "tunnel_cd": 0.0092,
+     "cd": 0.010178091563794999,
+     "drag_err": 0.10631430041249988,
+     "pass": false
+    },
+    {
+     "alpha": 5.04,
+     "tunnel_cl": 0.827,
+     "cl": 0.8953305148599733,
+     "lift_err": 0.08262456452233775,
+     "tunnel_cd": 0.0109,
+     "cd": 0.012122297004648001,
+     "drag_err": 0.11213733987596343,
+     "pass": false
+    },
+    {
+     "alpha": 6.63,
+     "tunnel_cl": 0.973,
+     "cl": 1.0433134314441683,
+     "lift_err": 0.0722645749683128,
+     "tunnel_cd": 0.0132,
+     "cd": 0.0155814214496595,
+     "drag_err": 0.1804107158832955,
+     "pass": false
+    },
+    {
+     "alpha": 8.22,
+     "tunnel_cl": 1.105,
+     "cl": 1.1712642721693234,
+     "lift_err": 0.05996766712155964,
+     "tunnel_cd": 0.0167,
+     "cd": 0.020565266107743,
+     "drag_err": 0.2314530603438923,
+     "pass": false
+    },
+    {
+     "alpha": 9.47,
+     "tunnel_cl": 1.194,
+     "cl": 1.2718545557582817,
+     "lift_err": 0.06520482056807514,
+     "tunnel_cd": 0.0201,
+     "cd": 0.024483382977305502,
+     "drag_err": 0.21807875508982597,
+     "pass": false
+    },
+    {
+     "alpha": 11.2,
+     "tunnel_cl": 1.282,
+     "cl": 1.325687538608,
+     "lift_err": 0.034077643219968805,
+     "tunnel_cd": 0.0261,
+     "cd": 0.037891614066179996,
+     "drag_err": 0.4517859795471262,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at -5.87 deg, -4.54 deg"
+  },
+  {
+   "key": "uiuc-s1210",
+   "name": "S1210 at Re 300,800",
+   "source": "UIUC",
+   "regime": {
+    "re": 300800.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -3.05,
+     "tunnel_cl": 0.586,
+     "cl": 0.5831625054899833,
+     "lift_err": -0.004842140802076266,
+     "tunnel_cd": 0.0116,
+     "cd": 0.014529150270158334,
+     "drag_err": 0.2525129543239944,
+     "pass": false
+    },
+    {
+     "alpha": -2.03,
+     "tunnel_cl": 0.698,
+     "cl": 0.7247092864275233,
+     "lift_err": 0.038265453334560676,
+     "tunnel_cd": 0.0116,
+     "cd": 0.012830156178008333,
+     "drag_err": 0.10604794638002875,
+     "pass": true
+    },
+    {
+     "alpha": -1.03,
+     "tunnel_cl": 0.796,
+     "cl": 0.8326629478048082,
+     "lift_err": 0.046058979654281615,
+     "tunnel_cd": 0.0126,
+     "cd": 0.013481093904318833,
+     "drag_err": 0.06992808764435181,
+     "pass": true
+    },
+    {
+     "alpha": 0.02,
+     "tunnel_cl": 0.904,
+     "cl": 0.94497605260055,
+     "lift_err": 0.04532749181476762,
+     "tunnel_cd": 0.0135,
+     "cd": 0.014240851904454998,
+     "drag_err": 0.05487791884851835,
+     "pass": true
+    },
+    {
+     "alpha": 1.01,
+     "tunnel_cl": 1.005,
+     "cl": 1.049052367800275,
+     "lift_err": 0.04383320179131852,
+     "tunnel_cd": 0.0138,
+     "cd": 0.015007840377227499,
+     "drag_err": 0.08752466501648545,
+     "pass": true
+    },
+    {
+     "alpha": 2.09,
+     "tunnel_cl": 1.116,
+     "cl": 1.1621776862225,
+     "lift_err": 0.0413778550380823,
+     "tunnel_cd": 0.0146,
+     "cd": 0.0158635385569,
+     "drag_err": 0.08654373677397248,
+     "pass": true
+    },
+    {
+     "alpha": 3.1,
+     "tunnel_cl": 1.217,
+     "cl": 1.263727611275,
+     "lift_err": 0.038395736462612906,
+     "tunnel_cd": 0.0151,
+     "cd": 0.016859058601,
+     "drag_err": 0.11649394708609263,
+     "pass": true
+    },
+    {
+     "alpha": 4.13,
+     "tunnel_cl": 1.316,
+     "cl": 1.3672884259325,
+     "lift_err": 0.03897296803381454,
+     "tunnel_cd": 0.0157,
+     "cd": 0.0178742919133,
+     "drag_err": 0.1384899307834395,
+     "pass": true
+    },
+    {
+     "alpha": 5.15,
+     "tunnel_cl": 1.409,
+     "cl": 1.4698437957875001,
+     "lift_err": 0.04318225393009233,
+     "tunnel_cd": 0.0158,
+     "cd": 0.0188796685915,
+     "drag_err": 0.19491573363924042,
+     "pass": true
+    },
+    {
+     "alpha": 6.17,
+     "tunnel_cl": 1.493,
+     "cl": 1.5704116723950001,
+     "lift_err": 0.05184974708305426,
+     "tunnel_cd": 0.0163,
+     "cd": 0.02002482573905,
+     "drag_err": 0.22851691650613518,
+     "pass": false
+    },
+    {
+     "alpha": 7.13,
+     "tunnel_cl": 1.571,
+     "cl": 1.655710882155,
+     "lift_err": 0.05392163090706557,
+     "tunnel_cd": 0.0172,
+     "cd": 0.02176041114545,
+     "drag_err": 0.26514018287499996,
+     "pass": false
+    },
+    {
+     "alpha": 8.23,
+     "tunnel_cl": 1.66,
+     "cl": 1.74293507175485,
+     "lift_err": 0.04996088659930726,
+     "tunnel_cd": 0.0183,
+     "cd": 0.024403203689056834,
+     "drag_err": 0.3335083983091166,
+     "pass": false
+    },
+    {
+     "alpha": 9.14,
+     "tunnel_cl": 1.721,
+     "cl": 1.7821908130023,
+     "lift_err": 0.035555382337187684,
+     "tunnel_cd": 0.0195,
+     "cd": 0.028636358579673,
+     "drag_err": 0.46853120921400004,
+     "pass": false
+    },
+    {
+     "alpha": 10.23,
+     "tunnel_cl": 1.778,
+     "cl": 1.82921142614485,
+     "lift_err": 0.028802826853121466,
+     "tunnel_cd": 0.0224,
+     "cd": 0.03370684081129017,
+     "drag_err": 0.504769679075454,
+     "pass": false
+    },
+    {
+     "alpha": 11.27,
+     "tunnel_cl": 1.812,
+     "cl": 1.87407513042765,
+     "lift_err": 0.03425779824925491,
+     "tunnel_cd": 0.0273,
+     "cd": 0.038544732114851495,
+     "drag_err": 0.41189494926195946,
+     "pass": false
+    },
+    {
+     "alpha": 12.27,
+     "tunnel_cl": 1.835,
+     "cl": 1.9119071145232,
+     "lift_err": 0.04191123407258861,
+     "tunnel_cd": 0.0339,
+     "cd": 0.04514249056263966,
+     "drag_err": 0.33163688975338224,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at -5.1 deg, -4.1 deg"
+  },
+  {
+   "key": "uiuc-e387",
+   "name": "E387 at Re 303,000",
+   "source": "UIUC",
+   "regime": {
+    "re": 303000.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -0.24,
+     "tunnel_cl": 0.286,
+     "cl": 0.31312843806491997,
+     "lift_err": 0.06782109516229998,
+     "tunnel_cd": 0.0081,
+     "cd": 0.008885829030136,
+     "drag_err": 0.09701592964641971,
+     "pass": false
+    },
+    {
+     "alpha": 1.05,
+     "tunnel_cl": 0.427,
+     "cl": 0.45202629968,
+     "lift_err": 0.05860960112412185,
+     "tunnel_cd": 0.0088,
+     "cd": 0.0090580310092,
+     "drag_err": 0.029321705590908975,
+     "pass": false
+    },
+    {
+     "alpha": 2.53,
+     "tunnel_cl": 0.586,
+     "cl": 0.611925340084,
+     "lift_err": 0.044241194682593944,
+     "tunnel_cd": 0.0094,
+     "cd": 0.009831416451489999,
+     "drag_err": 0.04589536717978708,
+     "pass": true
+    },
+    {
+     "alpha": 4.08,
+     "tunnel_cl": 0.751,
+     "cl": 0.7782538502399999,
+     "lift_err": 0.03629008021304918,
+     "tunnel_cd": 0.0105,
+     "cd": 0.0107393908016,
+     "drag_err": 0.02279912396190466,
+     "pass": true
+    },
+    {
+     "alpha": 5.94,
+     "tunnel_cl": 0.939,
+     "cl": 0.9746286591450001,
+     "lift_err": 0.037943193977635924,
+     "tunnel_cd": 0.0114,
+     "cd": 0.0123059026013,
+     "drag_err": 0.07946514046491224,
+     "pass": true
+    },
+    {
+     "alpha": 6.95,
+     "tunnel_cl": 1.024,
+     "cl": 1.0508873067310833,
+     "lift_err": 0.026257135479573538,
+     "tunnel_cd": 0.0127,
+     "cd": 0.01609017392617,
+     "drag_err": 0.2669428288322836,
+     "pass": false
+    },
+    {
+     "alpha": 8.46,
+     "tunnel_cl": 1.119,
+     "cl": 1.1499621075599666,
+     "lift_err": 0.0276694437533214,
+     "tunnel_cd": 0.0192,
+     "cd": 0.022986003077444007,
+     "drag_err": 0.19718766028354215,
+     "pass": true
+    },
+    {
+     "alpha": 9.93,
+     "tunnel_cl": 1.177,
+     "cl": 1.2195966656618167,
+     "lift_err": 0.036190879916581674,
+     "tunnel_cd": 0.0291,
+     "cd": 0.031834972751702,
+     "drag_err": 0.09398531792790382,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at -5.46 deg, -3.93 deg, -2.24 deg"
+  },
+  {
+   "key": "uiuc-clarky",
+   "name": "Clark-Y at Re 299,800",
+   "source": "UIUC",
+   "regime": {
+    "re": 299800.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -4.56,
+     "tunnel_cl": -0.111,
+     "cl": -0.12960566614321328,
+     "lift_err": -0.0465141653580332,
+     "tunnel_cd": 0.0156,
+     "cd": 0.016059664734564,
+     "drag_err": 0.029465688113077045,
+     "pass": true
+    },
+    {
+     "alpha": -2.97,
+     "tunnel_cl": 0.032,
+     "cl": 0.04967181603689996,
+     "lift_err": 0.044179540092249905,
+     "tunnel_cd": 0.0124,
+     "cd": 0.013225660384092501,
+     "drag_err": 0.06658551484616948,
+     "pass": true
+    },
+    {
+     "alpha": -1.44,
+     "tunnel_cl": 0.177,
+     "cl": 0.2243317265088,
+     "lift_err": 0.11832931627200005,
+     "tunnel_cd": 0.0102,
+     "cd": 0.01124504424056,
+     "drag_err": 0.1024553177019607,
+     "pass": false
+    },
+    {
+     "alpha": 0.14,
+     "tunnel_cl": 0.348,
+     "cl": 0.40176767590999996,
+     "lift_err": 0.13441918977499995,
+     "tunnel_cd": 0.0088,
+     "cd": 0.00943024469937,
+     "drag_err": 0.07161871583749996,
+     "pass": false
+    },
+    {
+     "alpha": 1.71,
+     "tunnel_cl": 0.541,
+     "cl": 0.548115801315,
+     "lift_err": 0.013153052338262482,
+     "tunnel_cd": 0.009,
+     "cd": 0.009983218552805,
+     "drag_err": 0.1092465058672223,
+     "pass": true
+    },
+    {
+     "alpha": 3.28,
+     "tunnel_cl": 0.694,
+     "cl": 0.693963845952,
+     "lift_err": -5.209517002874325e-05,
+     "tunnel_cd": 0.0097,
+     "cd": 0.0109180224728,
+     "drag_err": 0.12556932709278348,
+     "pass": true
+    },
+    {
+     "alpha": 4.95,
+     "tunnel_cl": 0.846,
+     "cl": 0.8443890409825001,
+     "lift_err": -0.0019042068764773734,
+     "tunnel_cd": 0.0108,
+     "cd": 0.012517233095,
+     "drag_err": 0.1590030643518518,
+     "pass": true
+    },
+    {
+     "alpha": 6.28,
+     "tunnel_cl": 0.963,
+     "cl": 0.9607317886260001,
+     "lift_err": -0.0023553596822428937,
+     "tunnel_cd": 0.0125,
+     "cd": 0.0142394637366,
+     "drag_err": 0.139157098928,
+     "pass": true
+    },
+    {
+     "alpha": 7.87,
+     "tunnel_cl": 1.104,
+     "cl": 1.0967462007914999,
+     "lift_err": -0.006570470297554549,
+     "tunnel_cd": 0.0148,
+     "cd": 0.01692177639765,
+     "drag_err": 0.1433632701114864,
+     "pass": true
+    },
+    {
+     "alpha": 9.26,
+     "tunnel_cl": 1.219,
+     "cl": 1.16987203899425,
+     "lift_err": -0.04030185480373257,
+     "tunnel_cd": 0.0168,
+     "cd": 0.022555085609831497,
+     "drag_err": 0.34256461963282725,
+     "pass": false
+    },
+    {
+     "alpha": 10.77,
+     "tunnel_cl": 1.304,
+     "cl": 1.2441798136937083,
+     "lift_err": -0.04587437600175744,
+     "tunnel_cd": 0.0212,
+     "cd": 0.029043292713835912,
+     "drag_err": 0.3699666374450902,
+     "pass": false
+    },
+    {
+     "alpha": 12.32,
+     "tunnel_cl": 1.334,
+     "cl": 1.3060677641980003,
+     "lift_err": -0.020938707497750952,
+     "tunnel_cd": 0.0316,
+     "cd": 0.037288545693684,
+     "drag_err": 0.18001726878746818,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "lift +13.4% at 0.14 deg"
+  },
+  {
+   "key": "uiuc-sg6043",
+   "name": "SG6043 at Re 299,102",
+   "source": "UIUC",
+   "regime": {
+    "re": 299102.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -3.05,
+     "tunnel_cl": 0.401,
+     "cl": 0.3744652150926417,
+     "lift_err": -0.0661715334348088,
+     "tunnel_cd": 0.0158,
+     "cd": 0.016610950068919994,
+     "drag_err": 0.051325953729113444,
+     "pass": false
+    },
+    {
+     "alpha": -2.05,
+     "tunnel_cl": 0.517,
+     "cl": 0.49976314667647503,
+     "lift_err": -0.03334014182499996,
+     "tunnel_cd": 0.0136,
+     "cd": 0.014395811355186663,
+     "drag_err": 0.05851554082254879,
+     "pass": true
+    },
+    {
+     "alpha": -1.02,
+     "tunnel_cl": 0.631,
+     "cl": 0.61180677794039,
+     "lift_err": -0.030417150649144294,
+     "tunnel_cd": 0.0121,
+     "cd": 0.012790421286744997,
+     "drag_err": 0.057059610474793195,
+     "pass": true
+    },
+    {
+     "alpha": -0.02,
+     "tunnel_cl": 0.733,
+     "cl": 0.7197442623125566,
+     "lift_err": -0.018084226040168308,
+     "tunnel_cd": 0.0109,
+     "cd": 0.011265285436994999,
+     "drag_err": 0.03351242541238524,
+     "pass": true
+    },
+    {
+     "alpha": 1.05,
+     "tunnel_cl": 0.84,
+     "cl": 0.841944830365,
+     "lift_err": 0.0023152742440476653,
+     "tunnel_cd": 0.0106,
+     "cd": 0.01166389489825,
+     "drag_err": 0.10036744323113204,
+     "pass": true
+    },
+    {
+     "alpha": 2.17,
+     "tunnel_cl": 0.958,
+     "cl": 0.9685864850839999,
+     "lift_err": 0.011050610734864252,
+     "tunnel_cd": 0.0108,
+     "cd": 0.012148290298,
+     "drag_err": 0.12484169425925924,
+     "pass": true
+    },
+    {
+     "alpha": 3.12,
+     "tunnel_cl": 1.053,
+     "cl": 1.069355726024,
+     "lift_err": 0.015532503346628824,
+     "tunnel_cd": 0.0108,
+     "cd": 0.012685604978,
+     "drag_err": 0.17459305351851845,
+     "pass": true
+    },
+    {
+     "alpha": 4.17,
+     "tunnel_cl": 1.158,
+     "cl": 1.17880568676,
+     "lift_err": 0.017966914300518277,
+     "tunnel_cd": 0.011,
+     "cd": 0.0133781654223,
+     "drag_err": 0.2161968565727273,
+     "pass": false
+    },
+    {
+     "alpha": 5.18,
+     "tunnel_cl": 1.249,
+     "cl": 1.27449321604,
+     "lift_err": 0.020410901553242496,
+     "tunnel_cd": 0.0119,
+     "cd": 0.0145357286342,
+     "drag_err": 0.22148980119327716,
+     "pass": false
+    },
+    {
+     "alpha": 6.35,
+     "tunnel_cl": 1.349,
+     "cl": 1.367136524,
+     "lift_err": 0.013444421052631569,
+     "tunnel_cd": 0.0135,
+     "cd": 0.017162995027916662,
+     "drag_err": 0.2713329650308639,
+     "pass": false
+    },
+    {
+     "alpha": 7.19,
+     "tunnel_cl": 1.41,
+     "cl": 1.4030318912,
+     "lift_err": -0.004941921134751762,
+     "tunnel_cd": 0.0154,
+     "cd": 0.021212905262916668,
+     "drag_err": 0.3774613807088745,
+     "pass": false
+    },
+    {
+     "alpha": 8.25,
+     "tunnel_cl": 1.467,
+     "cl": 1.448328426,
+     "lift_err": -0.012727725971370197,
+     "tunnel_cd": 0.0187,
+     "cd": 0.02632350627375,
+     "drag_err": 0.40767413228609606,
+     "pass": false
+    },
+    {
+     "alpha": 9.34,
+     "tunnel_cl": 1.511,
+     "cl": 1.4949069382,
+     "lift_err": -0.010650603441429464,
+     "tunnel_cd": 0.023,
+     "cd": 0.03157874693583333,
+     "drag_err": 0.3729889972101449,
+     "pass": false
+    },
+    {
+     "alpha": 10.31,
+     "tunnel_cl": 1.54,
+     "cl": 1.5363575408,
+     "lift_err": -0.002365233246753213,
+     "tunnel_cd": 0.0282,
+     "cd": 0.036255428992916665,
+     "drag_err": 0.2856535103871158,
+     "pass": false
+    },
+    {
+     "alpha": 11.33,
+     "tunnel_cl": 1.57,
+     "cl": 1.5799447724,
+     "lift_err": 0.006334249936305676,
+     "tunnel_cd": 0.0343,
+     "cd": 0.04117317713541666,
+     "drag_err": 0.20038417304421766,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at -6.23 deg, -5.2 deg, -4.13 deg, 12.32 deg, 13.3 deg"
+  },
+  {
+   "key": "uiuc-sa7038",
+   "name": "SA7038 at Re 299,315",
+   "source": "UIUC",
+   "regime": {
+    "re": 299315.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -3.73,
+     "tunnel_cl": 0.023,
+     "cl": -0.001503308981675,
+     "lift_err": -0.061258272454187496,
+     "tunnel_cd": 0.0128,
+     "cd": 0.014313798309647501,
+     "drag_err": 0.11826549294121097,
+     "pass": false
+    },
+    {
+     "alpha": -2.69,
+     "tunnel_cl": 0.124,
+     "cl": 0.110711481183725,
+     "lift_err": -0.03322129704068751,
+     "tunnel_cd": 0.0107,
+     "cd": 0.0126734547260675,
+     "drag_err": 0.18443502112780383,
+     "pass": true
+    },
+    {
+     "alpha": -1.68,
+     "tunnel_cl": 0.225,
+     "cl": 0.21968930624820002,
+     "lift_err": -0.013276734379499971,
+     "tunnel_cd": 0.0088,
+     "cd": 0.01108042874586,
+     "drag_err": 0.2591396302113636,
+     "pass": false
+    },
+    {
+     "alpha": -0.61,
+     "tunnel_cl": 0.331,
+     "cl": 0.335141061514525,
+     "lift_err": 0.010352653786312449,
+     "tunnel_cd": 0.0076,
+     "cd": 0.0093927675589075,
+     "drag_err": 0.23589046827730262,
+     "pass": false
+    },
+    {
+     "alpha": 0.48,
+     "tunnel_cl": 0.442,
+     "cl": 0.452739459276,
+     "lift_err": 0.024297419176470606,
+     "tunnel_cd": 0.0077,
+     "cd": 0.00857394613476,
+     "drag_err": 0.11349949802077929,
+     "pass": true
+    },
+    {
+     "alpha": 1.92,
+     "tunnel_cl": 0.594,
+     "cl": 0.608079781404,
+     "lift_err": 0.02370333569696972,
+     "tunnel_cd": 0.0089,
+     "cd": 0.00900385566804,
+     "drag_err": 0.01166917618426966,
+     "pass": true
+    },
+    {
+     "alpha": 2.57,
+     "tunnel_cl": 0.661,
+     "cl": 0.676656801599325,
+     "lift_err": 0.023686537971747232,
+     "tunnel_cd": 0.0097,
+     "cd": 0.009602736587373,
+     "drag_err": -0.010027155940927885,
+     "pass": true
+    },
+    {
+     "alpha": 3.68,
+     "tunnel_cl": 0.776,
+     "cl": 0.7933957008138,
+     "lift_err": 0.02241714022396898,
+     "tunnel_cd": 0.0109,
+     "cd": 0.010722467697152,
+     "drag_err": -0.01628736723376142,
+     "pass": true
+    },
+    {
+     "alpha": 4.75,
+     "tunnel_cl": 0.888,
+     "cl": 0.902631833028125,
+     "lift_err": 0.016477289446086694,
+     "tunnel_cd": 0.012,
+     "cd": 0.012251372912583334,
+     "drag_err": 0.020947742715277773,
+     "pass": true
+    },
+    {
+     "alpha": 5.8,
+     "tunnel_cl": 0.996,
+     "cl": 1.0084461777245,
+     "lift_err": 0.012496162373995947,
+     "tunnel_cd": 0.0133,
+     "cd": 0.013939912703213334,
+     "drag_err": 0.04811373708370934,
+     "pass": true
+    },
+    {
+     "alpha": 6.72,
+     "tunnel_cl": 1.085,
+     "cl": 1.0935860172815999,
+     "lift_err": 0.007913379983041393,
+     "tunnel_cd": 0.0148,
+     "cd": 0.015965810264104,
+     "drag_err": 0.07877096379081074,
+     "pass": true
+    },
+    {
+     "alpha": 7.77,
+     "tunnel_cl": 1.18,
+     "cl": 1.1883554097755997,
+     "lift_err": 0.007080855742033718,
+     "tunnel_cd": 0.0168,
+     "cd": 0.018451205376339,
+     "drag_err": 0.09828603430589292,
+     "pass": true
+    },
+    {
+     "alpha": 8.84,
+     "tunnel_cl": 1.261,
+     "cl": 1.2506365596236,
+     "lift_err": -0.008218430116098267,
+     "tunnel_cd": 0.0191,
+     "cd": 0.023864730321504667,
+     "drag_err": 0.24946232049762662,
+     "pass": false
+    },
+    {
+     "alpha": 9.76,
+     "tunnel_cl": 1.314,
+     "cl": 1.2961131892170668,
+     "lift_err": -0.013612489180314538,
+     "tunnel_cd": 0.023,
+     "cd": 0.029197559676698667,
+     "drag_err": 0.26945911637820297,
+     "pass": false
+    },
+    {
+     "alpha": 10.66,
+     "tunnel_cl": 1.342,
+     "cl": 1.3127956307104667,
+     "lift_err": -0.02176182510397422,
+     "tunnel_cd": 0.0287,
+     "cd": 0.03698130275841767,
+     "drag_err": 0.2885471344396401,
+     "pass": false
+    },
+    {
+     "alpha": 11.61,
+     "tunnel_cl": 1.347,
+     "cl": 1.3197320311023,
+     "lift_err": -0.02024348099309577,
+     "tunnel_cd": 0.0419,
+     "cd": 0.046182729570733494,
+     "drag_err": 0.10221311624662277,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at -5.86 deg, -4.76 deg"
+  },
+  {
+   "key": "uiuc-sd7062",
+   "name": "SD7062 at Re 299,500",
+   "source": "UIUC",
+   "regime": {
+    "re": 299500.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -5.35,
+     "tunnel_cl": -0.107,
+     "cl": -0.09203345938322499,
+     "lift_err": 0.037416351541937516,
+     "tunnel_cd": 0.016,
+     "cd": 0.0168636900667575,
+     "drag_err": 0.0539806291723437,
+     "pass": true
+    },
+    {
+     "alpha": -3.73,
+     "tunnel_cl": 0.058,
+     "cl": 0.07460091361962501,
+     "lift_err": 0.04150228404906251,
+     "tunnel_cd": 0.0129,
+     "cd": 0.0137247495159585,
+     "drag_err": 0.06393407100453484,
+     "pass": true
+    },
+    {
+     "alpha": -2.11,
+     "tunnel_cl": 0.236,
+     "cl": 0.246844723697375,
+     "lift_err": 0.02711180924343755,
+     "tunnel_cd": 0.0105,
+     "cd": 0.011216052891709499,
+     "drag_err": 0.06819551349614265,
+     "pass": true
+    },
+    {
+     "alpha": -0.66,
+     "tunnel_cl": 0.38,
+     "cl": 0.40000424578594995,
+     "lift_err": 0.05001061446487487,
+     "tunnel_cd": 0.0103,
+     "cd": 0.011058469823143,
+     "drag_err": 0.07363784690708731,
+     "pass": false
+    },
+    {
+     "alpha": 1.02,
+     "tunnel_cl": 0.582,
+     "cl": 0.579158201925,
+     "lift_err": -0.004882814561855597,
+     "tunnel_cd": 0.0105,
+     "cd": 0.0112592491842,
+     "drag_err": 0.07230944611428562,
+     "pass": true
+    },
+    {
+     "alpha": 2.57,
+     "tunnel_cl": 0.75,
+     "cl": 0.7470416470444999,
+     "lift_err": -0.003944470607333421,
+     "tunnel_cd": 0.0111,
+     "cd": 0.012010297534749999,
+     "drag_err": 0.0820087869144143,
+     "pass": true
+    },
+    {
+     "alpha": 4.17,
+     "tunnel_cl": 0.927,
+     "cl": 0.921594090798,
+     "lift_err": -0.005831617262135938,
+     "tunnel_cd": 0.0123,
+     "cd": 0.01365144419315,
+     "drag_err": 0.10987351163821135,
+     "pass": true
+    },
+    {
+     "alpha": 5.72,
+     "tunnel_cl": 1.085,
+     "cl": 1.0789184853679998,
+     "lift_err": -0.005605082610138368,
+     "tunnel_cd": 0.014,
+     "cd": 0.0157097034454,
+     "drag_err": 0.12212167467142855,
+     "pass": true
+    },
+    {
+     "alpha": 7.21,
+     "tunnel_cl": 1.23,
+     "cl": 1.21718663001,
+     "lift_err": -0.010417373975609703,
+     "tunnel_cd": 0.0156,
+     "cd": 0.0183820213966,
+     "drag_err": 0.17833470491025655,
+     "pass": true
+    },
+    {
+     "alpha": 8.67,
+     "tunnel_cl": 1.362,
+     "cl": 1.338146063745,
+     "lift_err": -0.01751390327092518,
+     "tunnel_cd": 0.0175,
+     "cd": 0.0216973509452,
+     "drag_err": 0.23984862543999982,
+     "pass": false
+    },
+    {
+     "alpha": 10.21,
+     "tunnel_cl": 1.48,
+     "cl": 1.444192115535,
+     "lift_err": -0.02419451653040544,
+     "tunnel_cd": 0.0208,
+     "cd": 0.026378284468900004,
+     "drag_err": 0.26818675331250025,
+     "pass": false
+    },
+    {
+     "alpha": 11.69,
+     "tunnel_cl": 1.569,
+     "cl": 1.5026896831149998,
+     "lift_err": -0.04226278960165718,
+     "tunnel_cd": 0.0258,
+     "cd": 0.0339988919221,
+     "drag_err": 0.31778650860852703,
+     "pass": false
+    },
+    {
+     "alpha": 13.23,
+     "tunnel_cl": 1.628,
+     "cl": 1.51419514024295,
+     "lift_err": -0.06990470501047286,
+     "tunnel_cd": 0.0351,
+     "cd": 0.046725915006098004,
+     "drag_err": 0.3312226497463819,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at 14.67 deg"
+  },
+  {
+   "key": "uiuc-s8052",
+   "name": "S8052 at Re 301,200",
+   "source": "UIUC",
+   "regime": {
+    "re": 301200.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "sst-lm, fine mesh, Tu 0.1% (the tunnel's)",
+   "points": [
+    {
+     "alpha": -6.04,
+     "tunnel_cl": -0.479,
+     "cl": -0.4410951506252866,
+     "lift_err": 0.07913329723322211,
+     "tunnel_cd": 0.0168,
+     "cd": 0.015835635216542,
+     "drag_err": -0.057402665682023735,
+     "pass": false
+    },
+    {
+     "alpha": -5.0,
+     "tunnel_cl": -0.389,
+     "cl": -0.3713050716848333,
+     "lift_err": 0.04423732078791681,
+     "tunnel_cd": 0.0142,
+     "cd": 0.012825503643016666,
+     "drag_err": -0.09679551809741792,
+     "pass": true
+    },
+    {
+     "alpha": -3.95,
+     "tunnel_cl": -0.29,
+     "cl": -0.29986167681790005,
+     "lift_err": -0.024654192044750167,
+     "tunnel_cd": 0.0118,
+     "cd": 0.01000646807033,
+     "drag_err": -0.1519942313279661,
+     "pass": true
+    },
+    {
+     "alpha": -2.93,
+     "tunnel_cl": -0.19,
+     "cl": -0.19187884642946001,
+     "lift_err": -0.004697116073650032,
+     "tunnel_cd": 0.01,
+     "cd": 0.009756575051142,
+     "drag_err": -0.024342494885799988,
+     "pass": true
+    },
+    {
+     "alpha": -1.93,
+     "tunnel_cl": -0.09,
+     "cl": -0.0860045667716,
+     "lift_err": 0.009988583071,
+     "tunnel_cd": 0.0096,
+     "cd": 0.009525073242635,
+     "drag_err": -0.007804870558853991,
+     "pass": true
+    },
+    {
+     "alpha": -0.88,
+     "tunnel_cl": 0.014,
+     "cl": 0.025285624254400008,
+     "lift_err": 0.028214060636000016,
+     "tunnel_cd": 0.01,
+     "cd": 0.00947020064216,
+     "drag_err": -0.05297993578399999,
+     "pass": true
+    },
+    {
+     "alpha": 0.13,
+     "tunnel_cl": 0.102,
+     "cl": 0.1333267942245,
+     "lift_err": 0.07831698556125001,
+     "tunnel_cd": 0.0098,
+     "cd": 0.009442044021615,
+     "drag_err": -0.03652612024336733,
+     "pass": false
+    },
+    {
+     "alpha": 1.3,
+     "tunnel_cl": 0.227,
+     "cl": 0.266251311645,
+     "lift_err": 0.09812827911249995,
+     "tunnel_cd": 0.0095,
+     "cd": 0.00960253062315,
+     "drag_err": 0.010792697173684246,
+     "pass": false
+    },
+    {
+     "alpha": 2.17,
+     "tunnel_cl": 0.34,
+     "cl": 0.3650926194705,
+     "lift_err": 0.06273154867624989,
+     "tunnel_cd": 0.0092,
+     "cd": 0.009721866814035,
+     "drag_err": 0.05672465369945654,
+     "pass": false
+    },
+    {
+     "alpha": 3.2,
+     "tunnel_cl": 0.471,
+     "cl": 0.48211163908000004,
+     "lift_err": 0.023591590403397176,
+     "tunnel_cd": 0.0088,
+     "cd": 0.0098631498906,
+     "drag_err": 0.12081248756818173,
+     "pass": true
+    },
+    {
+     "alpha": 4.22,
+     "tunnel_cl": 0.581,
+     "cl": 0.5935401106352933,
+     "lift_err": 0.021583667186391337,
+     "tunnel_cd": 0.0094,
+     "cd": 0.010394721621305832,
+     "drag_err": 0.1058214490750885,
+     "pass": true
+    },
+    {
+     "alpha": 5.26,
+     "tunnel_cl": 0.688,
+     "cl": 0.69063787945668,
+     "lift_err": 0.0038341271172674957,
+     "tunnel_cd": 0.0107,
+     "cd": 0.0123888615958425,
+     "drag_err": 0.157837532321729,
+     "pass": true
+    },
+    {
+     "alpha": 6.29,
+     "tunnel_cl": 0.791,
+     "cl": 0.7868020158855534,
+     "lift_err": -0.00530718598539394,
+     "tunnel_cd": 0.0123,
+     "cd": 0.014363827147547083,
+     "drag_err": 0.1677908250038279,
+     "pass": true
+    },
+    {
+     "alpha": 7.3,
+     "tunnel_cl": 0.894,
+     "cl": 0.8810988875294001,
+     "lift_err": -0.014430774575615084,
+     "tunnel_cd": 0.0139,
+     "cd": 0.016300443853587497,
+     "drag_err": 0.17269380241636675,
+     "pass": true
+    },
+    {
+     "alpha": 8.34,
+     "tunnel_cl": 0.992,
+     "cl": 0.9693276416844268,
+     "lift_err": -0.022855199914892377,
+     "tunnel_cd": 0.0163,
+     "cd": 0.018865848892521665,
+     "drag_err": 0.15741404248599183,
+     "pass": true
+    },
+    {
+     "alpha": 9.41,
+     "tunnel_cl": 1.08,
+     "cl": 1.0413149968215734,
+     "lift_err": -0.03581944738743214,
+     "tunnel_cd": 0.0198,
+     "cd": 0.022715316897040833,
+     "drag_err": 0.1472382271232743,
+     "pass": true
+    },
+    {
+     "alpha": 10.39,
+     "tunnel_cl": 1.153,
+     "cl": 1.0973935402156,
+     "lift_err": -0.0482276320766695,
+     "tunnel_cd": 0.0237,
+     "cd": 0.0276152262116645,
+     "drag_err": 0.1651994182136921,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": true,
+   "pass": false,
+   "why": "lift +9.8% at 1.3 deg"
+  },
+  {
+   "key": "zerihan-free",
+   "name": "Zerihan's front wing, free air",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 450000.0,
+    "elements": 1,
+    "ground_hc": null
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "points": [
+    {
+     "alpha": 0.0,
+     "tunnel_cl": 0.69,
+     "cl": 0.6197562133505999,
+     "lift_err": -0.10180258934695655,
+     "tunnel_cd": null,
+     "cd": null,
+     "drag_err": null,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": null,
+   "pass": false,
+   "why": "lift -10.2% at its height",
+   "note": "unsteady: the mean over whole periods"
+  },
+  {
+   "key": "zerihan-0.448",
+   "name": "Zerihan's front wing, h/c 0.448",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 450000.0,
+    "elements": 1,
+    "ground_hc": 0.448
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "points": [
+    {
+     "alpha": 0.0,
+     "tunnel_cl": 0.941,
+     "cl": 0.9382457944532999,
+     "lift_err": -0.00292689218565359,
+     "tunnel_cd": null,
+     "cd": null,
+     "drag_err": null,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": true,
+   "drag_pass": null,
+   "pass": true,
+   "why": null,
+   "note": "unsteady: the mean over whole periods"
+  },
+  {
+   "key": "zerihan-0.224",
+   "name": "Zerihan's front wing, h/c 0.224",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 450000.0,
+    "elements": 1,
+    "ground_hc": 0.224
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "points": [
+    {
+     "alpha": 0.0,
+     "tunnel_cl": 1.269,
+     "cl": 1.291197080596,
+     "lift_err": 0.017491789279747927,
+     "tunnel_cd": null,
+     "cd": null,
+     "drag_err": null,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": true,
+   "drag_pass": null,
+   "pass": true,
+   "why": null,
+   "note": "unsteady: the mean over whole periods"
+  },
+  {
+   "key": "zerihan-0.134",
+   "name": "Zerihan's front wing, h/c 0.134",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 450000.0,
+    "elements": 1,
+    "ground_hc": 0.134
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "points": [
+    {
+     "alpha": 0.0,
+     "tunnel_cl": 1.612,
+     "cl": 1.6472767667094999,
+     "lift_err": 0.021883850316066843,
+     "tunnel_cd": null,
+     "cd": null,
+     "drag_err": null,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": true,
+   "drag_pass": null,
+   "pass": true,
+   "why": null,
+   "note": "unsteady: the mean over whole periods"
+  },
+  {
+   "key": "zerihan-0.09",
+   "name": "Zerihan's front wing, h/c 0.09",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 450000.0,
+    "elements": 1,
+    "ground_hc": 0.09
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "points": [
+    {
+     "alpha": 0.0,
+     "tunnel_cl": 1.72,
+     "cl": 1.6732280060472442,
+     "lift_err": -0.02719301973997429,
+     "tunnel_cd": null,
+     "cd": null,
+     "drag_err": null,
+     "pass": true
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": true,
+   "drag_pass": null,
+   "pass": true,
+   "why": null
+  },
+  {
+   "key": "zerihan-0.067",
+   "name": "Zerihan's front wing, h/c 0.067",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 450000.0,
+    "elements": 1,
+    "ground_hc": 0.067
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "points": [],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": null,
+   "pass": false,
+   "why": "residual fell 1.6 orders, needs 4.0; Cl still moving (7.1e-02 over the last 200 iterations); Cd still moving (4.5e-01)"
+  },
+  {
+   "key": "zerihan-double-datum",
+   "name": "Zerihan's double-element wing, datum flap",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 750000.0,
+    "elements": 2,
+    "ground_hc": 0.119
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "note": "points by height h/c, not angle",
+   "points": [
+    {
+     "alpha": 0.394,
+     "tunnel_cl": 2.0910828625235403,
+     "cl": 2.310193337483871,
+     "lift_err": 0.10478325794124962,
+     "tunnel_cd": 0.19963764258555133,
+     "cd": 0.29347464589773387,
+     "drag_err": 0.47003662283765085,
+     "pass": false
+    },
+    {
+     "alpha": 0.184,
+     "tunnel_cl": 2.712334630350195,
+     "cl": 3.1338742800230257,
+     "lift_err": 0.15541579750371912,
+     "tunnel_cd": 0.25290751879699247,
+     "cd": 0.373549988177483,
+     "drag_err": 0.47702207492427157,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at h/c 0.119"
+  },
+  {
+   "key": "zerihan-double-low",
+   "name": "Zerihan's double-element wing, flap 8.5 deg less",
+   "source": "Zerihan 2001 (balance)",
+   "regime": {
+    "re": 750000.0,
+    "elements": 2,
+    "ground_hc": 0.106
+   },
+   "model": "as on the car, sst-lm fine mesh",
+   "note": "points by height h/c, not angle",
+   "points": [
+    {
+     "alpha": 0.592,
+     "tunnel_cl": 1.296,
+     "cl": 1.4111051563455,
+     "lift_err": 0.08881570705671288,
+     "tunnel_cd": 0.0931,
+     "cd": 0.1327754417683423,
+     "drag_err": 0.4261594174902502,
+     "pass": false
+    },
+    {
+     "alpha": 0.263,
+     "tunnel_cl": 1.751212523719165,
+     "cl": 2.2044622399602445,
+     "lift_err": 0.2588205087058671,
+     "tunnel_cd": 0.12007564687975646,
+     "cd": 0.22899890004102363,
+     "drag_err": 0.9071219351442906,
+     "pass": false
+    }
+   ],
+   "cl_max": null,
+   "lift_pass": false,
+   "drag_pass": false,
+   "pass": false,
+   "why": "no converged RANS answer at h/c 0.106"
+  }
+ ],
+ "passed": 6,
+ "limits": [
+  {
+   "regime": "Single sections near Re 300,000 with a laminar bubble",
+   "what": "drag 20 to 76% high from about Cl 1 up, and lift 5 to 16% high near zero lift; negative angles on cambered sections often do not settle",
+   "evidence": "UIUC ten sections at the tunnel's 0.1% turbulence (docs/validation/uiuc-transition): every SU2 option tried; the model's turbulent layer behind the bubble is too thin-walled"
+  },
+  {
+   "regime": "Slatted wings near maximum lift (transition model)",
+   "what": "lift keeps rising past the tunnel's stall",
+   "evidence": "30P30N: +5.6% at 21.3 deg, no steady answer at 23.3 deg; fully turbulent SST within 1%"
+  },
+  {
+   "regime": "As on the car, very close to the ground (h/c under 0.08)",
+   "what": "the run does not settle",
+   "evidence": "Zerihan's wing at h/c 0.067"
+  },
+  {
+   "regime": "As on the car: multi-element wings of aspect ratio under 4 over a ground",
+   "what": "lift 9 to 47% high and drag 40 to 120% high, worse nearer the ground",
+   "evidence": "Zerihan's double-element wing (AR 2.9, Re 0.75 million), low flap at h/c 0.59 to 0.11. The run reports the mid-span section's Cl for the whole wing; spanwise strips on the same RANS put the wing 12% high at h/c 0.263 (not 26%) with the tip right, and the section itself reads about 10% high there (docs/validation/ground-double)"
+  },
+  {
+   "regime": "As on the car in free air",
+   "what": "lift 10% low",
+   "evidence": "Zerihan's wing; about 4 points of it his tunnel's walls"
+  }
+ ],
+ "optimiser": [
+  {
+   "key": "A",
+   "name": "NACA 4412 main and flap: flap angle and gap, most downforce",
+   "truth": {
+    "flap": 29.0,
+    "gap": 0.009,
+    "cl": 2.052563108,
+    "points": 54,
+    "usable": 23
+   },
+   "pick": {
+    "flap": 29.61623358725772,
+    "gap": 0.010593882880513366,
+    "cl": 2.084038152,
+    "cd": 0.04746584571
+   },
+   "shortfall": -0.015334507317862123,
+   "pass": true,
+   "estimate_best": {
+    "angle_1": 26.02294528650881,
+    "gap_1": 0.01039984353660422
+   },
+   "rans_trials": 28,
+   "minutes": 60.9,
+   "settings": {
+    "mesh": "quick",
+    "model": "sst-lm",
+    "refine_minutes": 60.0
+   }
+  },
+  {
+   "key": "G",
+   "name": "the same wing over a ground: ride height and flap angle, most downforce",
+   "truth": {
+    "flap": 21.0,
+    "height": 0.06,
+    "cl": 4.114610554,
+    "points": 36,
+    "usable": 14
+   },
+   "pick": {
+    "height": 0.08067292614495379,
+    "flap": 23.065278037750574,
+    "cl": 3.832931688,
+    "cd": 0.07295403853
+   },
+   "shortfall": 0.06845820820786253,
+   "pass": false,
+   "estimate_best": {
+    "height_0": 0.10267917732625377,
+    "angle_1": 24.635052871516354
+   },
+   "rans_trials": 47,
+   "minutes": 50.1,
+   "settings": {
+    "mesh": "quick",
+    "model": "sst-lm",
+    "refine_minutes": 50.0
+   }
+  }
+ ],
+ "convergence_note": "Runs judged by the rule before 30 Nov 2026 (residual down 3 to 4 orders, forces still within 0.05 to 0.1%); converged is now the 500-iteration mean of Cl and Cd held within 1%. Not yet run again under it."
+}

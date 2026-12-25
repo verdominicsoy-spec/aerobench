@@ -686,3 +686,189 @@ def test_a_study_starts_from_the_drawn_wing_even_just_outside_a_bound(tmp_path):
     evaluate, _ = _fake()
     out = optimise.run(_starter(), spec, evaluate, tmp_path / "s.db", "s", tmp_path / "work")
     assert out["trials"][0]["params"] == pytest.approx({"angle_1": 25.0, "gap_1": 0.0119}, abs=1e-6)
+
+
+def test_least_drag_for_downforce_scores_cda():
+    from aeroengine.wing.optimise import CarScore, Spec, score
+
+    car = CarScore(1.2, 0.25, 1.0, 0.44, base=None, axles=None, cla_target=0.5)
+    w = _wing(chord=0.44)
+    cla, cda, _ = car.wing(2.0, 0.05, w)
+    assert cla > 0.5
+    spec = Spec([_var()], objective="min_cda_cla_target", car=car)
+    assert spec.direction == "minimize"
+    value, ok = score(spec, 2.0, 0.05, w)
+    assert ok and value == pytest.approx(cda)
+
+
+def test_least_drag_short_of_target_penalised():
+    from aeroengine.wing.optimise import CarScore, Spec, score
+
+    w = _wing(chord=0.44)
+    cla, cda, _ = CarScore(1.2, 0.25, 1.0, 0.44, None, None).wing(2.0, 0.05, w)
+    car = CarScore(1.2, 0.25, 1.0, 0.44, None, None, cla_target=cla / 0.9)
+    value, ok = score(Spec([_var()], objective="min_cda_cla_target", car=car), 2.0, 0.05, w)
+    assert not ok and value > cda
+
+
+def test_least_drag_target_unreachable_has_no_best(tmp_path):
+    from aeroengine.wing.optimise import CarScore, Spec
+
+    car = CarScore(1.2, 0.25, 1.0, 0.44, None, None, cla_target=50.0)
+    spec = Spec([Variable(1, "angle", 15.0, 45.0)], objective="min_cda_cla_target", car=car, trials=6,
+                solver="estimate", seed=1)
+
+    def evaluate(wing, folder):
+        return {"cl": -2.0, "cd": 0.05, "converged": True, "reason": None}
+
+    out = optimise.run(_starter(), spec, evaluate, tmp_path / "s.db", "s", tmp_path)
+    assert out["best"] is None and all(not t["feasible"] for t in out["trials"] if t["state"] == "complete")
+
+
+def test_least_drag_needs_target():
+    from aeroengine.wing.optimise import CarScore, Spec
+
+    with pytest.raises(EngineError, match="downforce target"):
+        Spec([_var()], objective="min_cda_cla_target", car=CarScore(1.2, 0.25, 1.0, 0.44, None, None))
+
+
+def _peaked(at=28.0, separate_above=None, fail=False, calls=None):
+    """Downforce peaks at flap angle `at`; RANS-like rows, separating above `separate_above`."""
+
+    def evaluate(wing, folder):
+        a = wing.elements[1].angle
+        if calls is not None:
+            calls.append(a)
+        if fail:
+            raise EngineError("SU2 diverged")
+        regions = []
+        if separate_above is not None and a > separate_above:
+            regions = [{"element": 1, "kind": "trailing-edge separation", "start": 0.4, "end": 1.0}]
+        return {"cl": -(2.0 - 0.002 * (a - at) ** 2), "cd": 0.05, "converged": True, "reason": None,
+                "regions": regions, "separated": bool(regions)}
+
+    return evaluate
+
+
+def _estimate_study(tmp_path, trials=25):
+    spec = optimise.Spec([Variable(1, "angle", 15.0, 45.0)], objective="max_cl", trials=trials, solver="estimate", seed=3)
+    optimise.run(_starter(), spec, _peaked(), tmp_path / "s.db", "s", tmp_path)
+    return spec
+
+
+def test_refine_bounds_shrink_around_best(tmp_path):
+    spec = _estimate_study(tmp_path)
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0)
+    best = out["estimate_best"]["params"]["angle_1"]
+    v = out["spec"]["variables"][0]
+    assert v["low"] <= best - 3.75 + 1e-9 or v["low"] == 15.0
+    assert v["high"] >= best + 3.75 - 1e-9 or v["high"] == 45.0
+    assert v["high"] - v["low"] >= 7.5 - 1e-9 and 15.0 <= v["low"] and v["high"] <= 45.0
+    assert all(v["low"] <= s["params"]["angle_1"] <= v["high"] for s in out["seeds"])
+
+
+def test_refine_seeds_are_run_first(tmp_path):
+    spec = _estimate_study(tmp_path)
+    calls: list = []
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.0,
+                          seeds=3)
+    assert len(calls) == len(out["seeds"]) == 3
+    assert [round(c, 6) for c in calls] == [round(s["params"]["angle_1"], 6) for s in out["seeds"]]
+
+
+def test_refine_skips_massive_separation(tmp_path):
+    spec = _estimate_study(tmp_path)
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(separate_above=27.0), tmp_path,
+                          minutes=0.05, seeds=3)
+    assert out["winner"] is not None and out["winner"]["params"]["angle_1"] <= 27.0
+
+
+def test_refine_all_failed_has_no_winner(tmp_path):
+    spec = _estimate_study(tmp_path)
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(fail=True), tmp_path, minutes=0.0)
+    assert out["winner"] is None
+
+
+def test_refine_stops_on_time(tmp_path):
+    spec = _estimate_study(tmp_path)
+    calls: list = []
+    optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.0, seeds=2)
+    assert len(calls) == 2
+
+
+def test_massive_separation_rule():
+    te = {"element": 1, "kind": "trailing-edge separation", "end": 1.0}
+    assert not optimise.massive({"regions": [{**te, "start": 0.84}]})
+    assert optimise.massive({"regions": [{**te, "start": 0.6}]})
+    assert optimise.massive({"regions": [{"element": 0, "kind": "leading-edge stall", "start": 0.0, "end": 0.2}]})
+    assert not optimise.massive({"regions": [{"element": 0, "kind": "bubble", "start": 0.3, "end": 0.5}]})
+
+
+def test_refine_seeds_start_clear_of_the_separation_line(tmp_path):
+    # The estimate's own best sits on its separation line (margin 0); RANS starts from the best design
+    # at least MARGIN degrees clear of it, and the window is centred there.
+    spec = optimise.Spec([Variable(1, "angle", 15.0, 45.0)], objective="max_cl", trials=25, solver="estimate", seed=3)
+
+    def estimate(wing, folder):
+        a = wing.elements[1].angle
+        return {"cl": -(1.0 + 0.03 * a), "cd": 0.05, "converged": True, "reason": None, "margin": 30.0 - a}
+
+    optimise.run(_starter(), spec, estimate, tmp_path / "s.db", "s", tmp_path)
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0, seeds=3)
+    first = out["seeds"][0]["params"]["angle_1"]
+    assert first <= 28.0 + 1e-9  # margin >= 2
+    angles = [x["params"]["angle_1"] for x in out["seeds"]]
+    assert angles[1] <= 26.0 + 1e-9 and angles[2] <= 24.0 + 1e-9  # the ladder: 4 and 6 deg clear
+    assert out["estimate_best"]["params"]["angle_1"] > first  # the edge pick is the estimate's best, run later
+    v = out["spec"]["variables"][0]
+    assert v["low"] <= first <= v["high"]
+
+
+def test_refine_again_after_the_estimate_moved_starts_a_new_window(tmp_path):
+    spec = _estimate_study(tmp_path, trials=10)
+    optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0, seeds=2)
+    more = optimise.Spec(spec.variables, objective="max_cl", trials=40, solver="estimate", seed=3)
+    optimise.run(_starter(), more, _peaked(at=20.0), tmp_path / "s.db", "s", tmp_path)  # the estimate's best moves
+    out = optimise.refine(_starter(), more, tmp_path / "s.db", "s", _peaked(), tmp_path, minutes=0.0, seeds=2)
+    assert out["trials"]
+
+
+def test_refine_keeps_what_rans_says_about_separation(tmp_path):
+    spec = _estimate_study(tmp_path)
+
+    def light(wing, folder):  # 20% trailing-edge separation: allowed, but said
+        r = _peaked()(wing, folder)
+        r.update(separated=True, separation="Flap 1 separates from 80% of its chord to the trailing edge (RANS).",
+                 regions=[{"element": 1, "kind": "trailing-edge separation", "start": 0.8, "end": 1.0}])
+        return r
+
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", light, tmp_path, minutes=0.0, seeds=2)
+    assert out["winner"]["separated"] is True and "80%" in out["winner"]["separation"]
+
+
+def test_refine_resumed_runs_more_trials(tmp_path):
+    spec = _estimate_study(tmp_path)
+    calls: list = []
+    optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.02, seeds=2)
+    first = len(calls)
+    optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.02, seeds=2)
+    assert len(calls) > first
+
+
+def test_refine_follows_a_rans_best_past_its_window(tmp_path):
+    # The estimate peaks at 28 deg, RANS at 18: the first window (about 24-32) holds RANS's best on its
+    # lower edge, so the window moves after it until the best sits inside one (problem G's case).
+    spec = _estimate_study(tmp_path)
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(at=18.0), tmp_path, minutes=5.0,
+                          seeds=2)
+    assert out["winner"]["params"]["angle_1"] < 22.0
+    assert len({t["number"] for t in out["trials"]}) == len(out["trials"])  # windows merged, numbers distinct
+    assert any(t["number"] == out["best"] for t in out["trials"])
+
+
+def test_refine_stays_when_the_best_is_inside_its_window(tmp_path):
+    spec = _estimate_study(tmp_path)
+    calls: list = []
+    out = optimise.refine(_starter(), spec, tmp_path / "s.db", "s", _peaked(calls=calls), tmp_path, minutes=0.0,
+                          seeds=2)
+    assert len(out["windows"]) == 1

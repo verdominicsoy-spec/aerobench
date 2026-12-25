@@ -1,3 +1,4 @@
+import AeroBench3D
 import AeroBenchKit
 import AppKit
 import SwiftUI
@@ -19,11 +20,11 @@ struct SettingsView: View {
                 }
                 if settings.engineIsReady {
                     Label("Found \(settings.engineExecutable?.path ?? "")", systemImage: "checkmark.circle")
-                        .foregroundStyle(S37.C.sageInk)
+                        .foregroundStyle(Snell.C.sageInk)
                 } else {
                     Label("No engine at <folder>/.venv/bin/aeroengine. Run `uv sync` in the engine folder.",
                           systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(S37.C.clayInk)
+                        .foregroundStyle(Snell.C.clayInk)
                 }
             } header: {
                 Text("Engine")
@@ -37,11 +38,11 @@ struct SettingsView: View {
                     }
                 }
                 if let su2 = settings.su2Executable {
-                    Label("Found \(su2.path)", systemImage: "checkmark.circle").foregroundStyle(S37.C.sageInk)
+                    Label("Found \(su2.path)", systemImage: "checkmark.circle").foregroundStyle(Snell.C.sageInk)
                 } else {
                     Label("No SU2_CFD found. Install it from Wing Lab, Solvers, RANS CFD, or choose one here.",
                           systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(S37.C.clayInk)
+                        .foregroundStyle(Snell.C.clayInk)
                 }
             } header: {
                 Text("SU2")
@@ -60,10 +61,41 @@ struct SettingsView: View {
                      + "A wing optimisation runs its trials at once on \(settings.coresPerJob) cores each, "
                      + "\(settings.parallelTrials * settings.coresPerJob) in all.")
             }
+
+            peekSection(settings)
         }
         .formStyle(.grouped)
         .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func peekSection(_ settings: AppSettings) -> some View {
+        @Bindable var settings = settings
+        Section {
+            Toggle("Hold Shift to peek with head tracking", isOn: $settings.peekEnabled)
+                .onChange(of: settings.peekEnabled) { app.applyPeekSettings() }
+            peekStatus(app.cad.viewer.peek?.tracker)
+        } header: {
+            Text("Head-tracked peek")
+        } footer: {
+            Text("Hold Shift over the CAD or Flow Field view and move your head, as if the screen were a window. Built-in display only.")
+        }
+    }
+
+    @ViewBuilder
+    private func peekStatus(_ tracker: HeadTracker?) -> some View {
+        switch tracker?.status {
+        case .denied?:
+            Label("Camera access is off: System Settings > Privacy & Security > Camera", systemImage: "exclamationmark.triangle")
+                .foregroundStyle(Snell.C.clayInk)
+        case .noCamera?:
+            Label("No built-in camera found", systemImage: "exclamationmark.triangle").foregroundStyle(Snell.C.clayInk)
+        case .needsPermission?:
+            Label("The first Shift over the CAD or Flow Field view asks for the camera", systemImage: "info.circle").foregroundStyle(.white.opacity(0.6))
+        default:
+            EmptyView()
+        }
     }
 
     private func chooseFolder(title: String, files: Bool = false) -> URL? {

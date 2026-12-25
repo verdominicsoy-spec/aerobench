@@ -1145,6 +1145,14 @@ wing at 0 to -9 degrees, over a ground at 300, 150 and 60 mm, and the timed
 design run's check): lift within 2.8% wherever RANS converged, drag within
 9.1%, and both runs RANS never settled called separating.
 
+Applied later, for a single section only (74aebe4, estimate version 3): the
+0.94 fades out by Re 2 million, and a multi-element estimate keeps
+NeuralFoil's own lift, held to RANS. Measured again on 29 November 2026
+(estimate version 7): NACA 0012 lift 4.5% and drag 2.6%; over the 171 UIUC
+runs lift's median error is 4.8% (55% within 5%, 85% within 10%, signed
+median +0.5%) and drag's 8.1% (84% within 15%); S1223 still reads 8 to 13%
+high.
+
 **SA or SST.** The estimate's corrections were fitted to SU2 with
 Spalart-Allmaras; STAR-CCM+ set-ups for FS wings more often run k-omega
 SST. On the starting wing (quick mesh, 0 degrees) SST gives Cl -2.106 and Cd
@@ -1280,6 +1288,30 @@ path); Use project values goes back.
 ## Ideas for later
 
 Not built yet; noted so they are not lost.
+
+**Make the estimate trustworthy on its own (approach B, 30 Nov 2026).** Teach
+the estimate gaps and overlaps, ground effect, a gradual stall and better
+drag, fitted to many RANS runs, so Design could stay in minutes. Not picked
+(docs/superpowers/specs/2026-11-30-trustworthy-design-design.md): it
+approximates RANS, so its errors stack on RANS's, and it is worst where the
+optimiser lands. Only its two cheap screening fixes (gap response, ground
+effect) are planned.
+
+**A learned surrogate on a large RANS database (approach C, 30 Nov 2026).** A
+NeuralFoil-like model for multi-element wings in ground effect, trained on
+thousands of RANS runs. Fast and accurate inside its data; days to weeks of
+compute and its own validation project.
+
+**A low-Reynolds drag correction for single sections (30 Nov 2026).** On the
+ten UIUC sections at Re 300,000 (tunnel turbulence), RANS SST-LM's drag over
+the tunnel's falls with Cl almost linearly: tunnel/RANS = 0.996 - 0.146 Cl,
+fitted on five sections (S8052, SD7037, SA7038, SD7062, E423), brings every
+point of the other five (E387, Clark-Y, SG6043, S1210, S1223) within 20%
+(median error 18% before, 5% after; worst 14%). Not applied: it is one
+Reynolds number, at Re 2.5 million (NLR 7301) RANS drag is already right and
+this factor would halve it, and multi-element drag does not split by element
+(the elements' own drags offset each other in RANS). It needs the same check
+at Re 0.5 to 1 million, and a multi-element case at those Re, first.
 
 **Generated layouts at the real hairpin limit.** The generator keeps the
 centreline radius over 4.5 m, but the rule is a 9 m outside diameter, about
@@ -1452,7 +1484,9 @@ tab, the inspector a Car section, and the library sidebar the cards. On the
 car the wing's height and Wing Lab's ride height are one number, so a drag
 turns the ground on and goes through Wing Lab's undo. With a base car,
 Wing Lab's rules box is the car's box for the wing's end (exact at a wing
-angle of 0), and the Study's fastest-lap goal races the base car with the
+angle of 0) unless *Use the car's box* is off: a typed box stays put, the
+canvas no longer moves the wing on the car, and Design treats it as a box
+without a car. And the Study's fastest-lap goal races the base car with the
 other wing, at the combination's balance when the study starts. A first
 combination is made the first time a wing goes on the car. Spec and plan:
 docs/superpowers/specs/2026-11-04-wing-lab-car-merge-design.md,
@@ -1530,6 +1564,20 @@ Clark-Y (B) back in: all ten sections meshed and RANS converged at 85% of
 its angles (69% before). Estimate lift 8.4%, drag 8.8%; RANS lift 6.4%,
 drag 45% high (33 to 76% by section). 2.6 hours on 12 cores.
 
+Third run, 29 November 2026, on the defaults since 10 November (SST-LM,
+fine mesh, the app's freestream turbulence of 1%), engine at 6c8b83f:
+estimate lift 4.9%, drag 8.8%; RANS lift 4.7% (median 3.4%), drag 19%
+high (7.5 to 71% by section), converged at 87% of its angles. 3.8 hours on
+12 cores. Transition took RANS drag from 45% to 19%. The 1% turbulence is
+ten times the tunnel's (under 0.1%), which is what the transition study in
+docs/validation/uiuc-transition ran: there it read lift 4.0%, drag 18.5%,
++5 to +34% by section. The one section that moved is E423: at 1% its flow
+goes turbulent sooner, its lift reads 7% low from 2° up and it stalls by
+12° where the tunnel's Cl is still climbing at 13° (2.02), and its drag
+reads 71% high (34% at 0.1%), twice the tunnel's by 10°. The band the app shows on RANS
+drag is still the 0.1% one, the fair comparison with the tunnel; the
+accuracy window now names the turbulence intensity a run used.
+
 **Converged on average.** A RANS run that hits the iteration cap without
 passing the strict check (residual down 4 orders, Cl and Cd still within
 0.05% over 200 iterations) now counts as converged on average when the mean
@@ -1556,3 +1604,184 @@ mesh moves lift and drag under 3%. Costs: about 1.5x the run time, and
 convergence on 76% of UIUC angles against 85%. SST, SA, the coarser meshes and
 the quick scan stay in Wing Lab for speed. The laminar drag allowance is
 reported for the fully turbulent models only, as before.
+
+## 2026-11-19: the estimate checks the pressure side (version 5)
+
+The estimate called separation only on the suction side: an element past its
+stall angle, a flap turned too far past the one in front, a slat's suction
+peak. RANS separated three cases it called attached, all from the leading
+edge of the pressure side: design-12 #455's Flap 1, only 2.3 degrees past the
+main (Cp -23 on its pressure side in place, estimate 55% high on lift), and
+two single inverted elements at negative angles. The flow off the element
+ahead meets the flap's nose from its suction side. NeuralFoil cannot give a
+negative stall angle (confidence under 0.25 on that side), and an integral
+boundary layer on the panel speeds called leading-edge bubbles separated, so
+the rule is the slat's pressure-difference rule on the other side: when the
+stagnation point sits on the suction side, the main or a flap separates once
+its pressure-side peak over the trailing-edge pressure passes 9. That limit
+sits between one held run (6.5) and one separated (11.4, not converged);
+every main, RANS reference and published case reads 0 (but the 30P30N slat at
+0 degrees, so slats are left out). It moves no lift or drag. Out-of-sample
+separated or unsettled runs called separating: 5 of 8, was 1; study-2's
+trailing-edge separation on its main is still missed.
+
+**Trailing-edge separation on a main: not yet.** study-2 #483's main
+separates from 67% of its chord in RANS (converged), 7 degrees past its
+stall in place, where design-6's held 10.9 past: no angle rule splits them,
+nor the suction peak (12.8 separated, 14.2 held). Head's method on the panel
+speeds ranks the separated mains last (0.92 and 0.89 of chord against 0.96
+to 1.00 held, at any H from 2.0 to 2.8), but puts the 30P30N main, attached in
+the tunnel, separating at 0.21 at 8.1 degrees. A rule on one converged case
+with a tunnel case against it is not shipped; it needs RANS on mains near
+that line.
+
+**Version 6: a section with no stall says so.** 8 of 39 elements on the
+saved RANS wings (small thick flaps, about 1e5) have NeuralFoil's highest
+lift at the end of the sweep, its confidence falling under 0.3 near the real
+peak, so the stall-angle checks were judging them against 25 degrees without
+a word. Each now carries stall_found false and a warning naming it. Wing Lab
+had not been showing the estimate's warnings at all (a flap far past the
+main, a close ground): it now lists them under the numbers, and its accuracy
+note gives the out-of-sample figures (lift within about 10% where RANS held,
+drag 40% low to 20% high) in place of "lift within 2%, drag 10% high".
+
+**Version 7: the pressure-side rule is for the last element only.** Version
+5 had flagged design-12 #455 on Flap 1's pressure-side peak (22.9), reading
+the RANS separation as starting there. RANS turning Flap 1 2.3, 6, 10 and 14
+degrees past the main (medium mesh, SST, and SA at 2.3 and 14; none
+converged, the residual down 0.5 to 0.7 orders) stalled it from the leading
+edge of its suction side every time, behind a main with a bubble from 0.55
+to 0.87 of its chord, while the peak fell to 4.6. So on a front flap the peak
+pointed the designer the wrong way (turn the flap more) and said nothing
+about the cause. It stays for the last element, which is judged like a
+single section: two single inverted elements set the wrong way separated
+from that side's leading edge in RANS. design-12 is a miss again, and its
+cause (most likely the main and its wake near the ground) has no rule: the
+mains RANS separated (design-12, study-2) sit 5 to 7 degrees past their
+stall in place, the ones it held 4 to 14. A study's RANS checks are what
+catch these: a check scores only when RANS converged, attached, so an
+unconverged or separated finalist shows as failed, never as the answer.
+
+## 2026-11-29: AeroBench rebuilt after Snell
+
+AeroBench is built the way Snell (the cursor companion, ~/Developer/pardner)
+is: nothing of sage37, glassout or the per-tool curves is kept. The window is
+one sheet of frosted glass (Liquid Glass tinted black 0.22, a behind-window
+HUD blur before macOS 26, plus black 0.18 for reading) with a clear title
+bar. The tools switch on Snell's lit-pill tabs in the traffic lights' row
+(no title over them: the tab names the screen, and no bottom dock), with the
+tool's own actions as round glass buttons on the left of that row and the
+project and Settings on the right; there is no system toolbar. Content is glass cards on that sheet (white 0.05, radius 16, rim 0.7),
+sections and rows in Snell's GlintSection and GlintRow layout, and every
+control is a Glint one: glass, white and quiet buttons, round icon buttons,
+capsule fields, whole-row switches, glass pop-up menus. The job log sits on
+Snell's dark core. Type is SF Pro; Fraunces is gone. Data colours are bone
+and the halo's bands. All of it lives in app/AeroBench/Snell.swift.
+
+## 2026-11-30: a wing you can trust (Design, the optimiser and single RANS)
+
+Dominic's bar (spec: docs/superpowers/specs/2026-11-30-trustworthy-design-design.md):
+a wing that really makes Cl 2 and Cd 1 is good enough if AeroBench says 1.9
+to 2.1 and 0.8 to 1.2, for anything a Formula Student wing meets. His calls:
+below stall every attached angle within ±5% lift and ±20% drag; at stall Cl
+max within ±5% and its angle within 1.5 deg; a case that cannot pass after
+the fixes tried is marked a known limit and the app warns in its regime.
+Approach A: RANS decides Design's winner.
+
+**The scorecard** (aeroengine/scorecard.py, `aeroengine scorecard`, first in
+the accuracy window) scores every stored RANS result against its tunnel by
+that rule. Calls made on the way: the attached range ends 2 deg below the
+tunnel's Cl max (validation.STALL_BACKOFF, as before); a flow with no steady
+answer, settled into a cycle and averaged over whole periods, is scored on
+its mean (the balance measures the same time-mean), a run that never settled
+is not; the UIUC sections are scored on the transition study's run at the
+tunnel's 0.1% turbulence, not the benchmark at the app's 1%. First count:
+6 of 19 pass (both NLR 7301 points, Zerihan's wing from h/c 0.448 to 0.090).
+30P30N fails on Cl max (+5.6%, the transition model does not stall), the ten
+UIUC sections fail on single points (lift 5 to 16% high near zero lift,
+drag 20 to 76% high from about Cl 1, negative angles not settling), Zerihan
+fails in free air (-10%) and at h/c 0.067 (not settled). These are the known
+limits for now, listed in the accuracy window, and Wing Lab's RANS panel says
+when a run falls in one.
+
+**Design: RANS decides** (optimise.refine). After the estimate study a RANS
+study searches a window a quarter of each range wide, centred on the
+estimate's best design at least 2 deg clear of its separation line, seeded
+with the estimate's best few and then its own best; it runs for the minutes
+set on the Design card (2 h by default). A RANS trial counts when it
+converges without massive separation (leading-edge stall, or trailing-edge
+separation over 30% of an element's chord); RANS's own 10% flag is too
+strict here: on problem A the flap shows 16 to 29% trailing-edge separation
+from 23 deg with lift still rising, and RANS counts it in Cl and Cd. Every
+finalist is a RANS answer; without SU2 the finalists are the estimate's and
+say so. The first trial run showed why the seeds start clear of the line:
+all three of the estimate's top picks on a two-element design in the box
+failed to settle in RANS.
+
+**Least drag for a downforce** is a Design goal in car terms (car CdA, with
+car ClA at or above the target).
+
+
+**The optimiser against the true RANS optimum.** Problem A (NACA 4412 main and
+flap, flap angle and gap, most downforce) on a grid of 54 RANS runs (SST-LM,
+quick mesh): best a 9 mm gap at 29 deg, Cl 2.053, on a narrow ridge in the
+gap that the estimate cannot see. Design's way (150 estimate trials, then 60
+minutes of RANS refinement on 6 cores, 28 runs) picked 10.6 mm at 29.6 deg,
+Cl 2.084: 1.5% above the grid's best, a pass against the 2% bar. The
+estimate's own best (26 deg) is about 5% short. On a strongly loaded design
+in ground effect (FX 74 sections, h/c about 0.18) RANS settled on nothing in
+4,000 iterations, the starting layout included, and Design says so rather
+than showing an estimate.
+
+**Zerihan's double-element wing, the multi-element case at FS Reynolds
+number.** Geometry from his Tables 3 and 4, CL and CD digitised from Figures
+36b and 38a (docs/validation/ground-double). RANS as on the car reads 9 to
+47% high on lift and 43 to 122% high on drag (low flap, h/c 0.59 to 0.11),
+worse nearer the ground. Two causes found: the run reports the mid-span
+section's Cl for the whole wing, which on a wing of aspect ratio 2.9 is about
+14% above the span average (spanwise strips on the same RANS give +12%
+instead of +26% at h/c 0.263, with the tip as measured); and close to the
+ground the section itself reads far too high (3.57 at h/c 0.106 against about
+3.0 measured at mid-span), where the thesis sees the tip vortex weaken and
+the flow turn unsteady. Reporting the strips' span average is the fix for the
+first; it moves every on-car number on short wings by 5 to 15% and the
+single-element wing from +2% to between -1 and -5%, so it waits for Dominic.
+Both are listed as a known limit, and the RANS panel warns on a multi-element
+wing of aspect ratio under 4 over a ground.
+
+**Final review** (a fresh reviewer over the whole branch): one critical (a
+Design whose estimate found no feasible design showed nothing), three
+important (the card claimed RANS with no SU2 set; Search 1 h More grew the
+saved budget; finalists claimed "attached" through light separation) and two
+minors re-graded important (a resumed RANS search could run nothing; old
+projects saved with no RANS got two hours of it). All fixed with tests.
+Deferred minors: the least-drag message when RANS converges but misses the
+target, "no converged answer" also for angles never run, and section-only
+differences merging in the finalists.
+
+### Optimiser problem G (over a ground): outside, cause found, fix incomplete (30 Nov 2026)
+
+Design's pick on problem G (A's wing over a ground, ride height and flap free) was 6.8 to 7.2% short of
+the RANS grid's best (Cl 3.83 at 80.7 mm against 4.115 at 60 mm; the test allows 2%). Cause: the RANS
+window is centred on the estimate's best (103 mm) and spans a quarter of the range, so the optimum lay
+outside it; RANS's best sat on the window's edge. `refine` now follows a best within 10% of an inner
+window edge (3a23bdd), but the first window's session runs to the overall deadline, so in a real run no time
+is left to follow. Next: split the time between windows, then rerun G. Until then, Design over a ground can
+stop short when the estimate puts the ride height too high.
+
+### Converged: the 500-iteration mean of Cl and Cd held within 1% (30 Nov 2026)
+
+The owner's rule, as STAR-CCM+'s asymptotic monitors: a RANS run has converged when the running mean of
+the last 500 iterations of Cl and Cd moved less than 1% (relative, against 0.1 and 0.01 floors) over the
+500 before, so a run needs at least 1,000 iterations; Cl and Cd are that mean. The forces alone decide: the
+residual's drop is reported, not required (the owner's choice; divergence is still caught while the run
+goes). It replaces the residual-drop rule (3 to 4 orders, Cl and Cd still within 0.05 to 0.1% over 100 to
+200 iterations), the quick level's looser version of it and the "settled on average" rescue. The engine
+stops SU2 once the rule passes at half the tolerance (0.5%). A flow whose mean wanders more than that is
+still shown as unsteady, not converged.
+
+Cost: the stored validation runs were judged by the old rule and their histories were not kept, so the
+scorecard says so (`scorecard.CONVERGENCE_NOTE`) until they run again; the owner chose to run them later.
+Runs the old rule failed only on the residual (problem G's near-ground points: residual down 0.8 to 1.7
+orders) may now count. A run that drifts under 1% per 500 iterations counts.
+

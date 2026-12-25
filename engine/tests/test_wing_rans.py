@@ -18,7 +18,7 @@ import pytest
 from aeroengine.job import EngineError
 from aeroengine.wing.airfoils import naca4
 from aeroengine.wing.mesh import Settings, boundary_layer_thickness, build, first_cell_height, layers_for
-from aeroengine.wing.su2 import Case, config, judge, settled
+from aeroengine.wing.su2 import Case, config, judge
 
 
 def _place(c, chord, angle, at):
@@ -80,14 +80,40 @@ def _history(n, cl_end, cd_end, wobble, res_drop):
 
 
 def test_convergence_is_judged_not_assumed():
+    # Converged: the mean of the last 500 iterations of Cl and Cd moved less than 1% over the 500 before.
     case = Case(speed=10, rho=1.2, mu=1.8e-5, alpha_deg=0, ref_chord=1, ref_point=(0.25, 0), walls=["wall_0"])
+    assert case.window == 500 and case.tolerance == 0.01
     assert judge(_history(1000, 1.2, 0.01, 1e-6, 5), case)["converged"]
-    bad = judge(_history(1000, 1.2, 0.01, 1e-2, 5), case)
-    assert not bad["converged"] and "Cl still moving" in bad["reason"]
-    assert "residual fell" in judge(_history(1000, 1.2, 0.01, 0, 2), case)["reason"]
+    # A wobble about a steady answer is fine: its mean holds.
+    assert judge(_history(1000, 1.2, 0.01, 1e-2, 5), case)["converged"]
+    # A mean that keeps moving is not.
+    it = np.arange(2000)
+    drift = {"rms[P]": -3 - it / 400, "CL": 1.2 + 1e-4 * it, "CD": 0.01 + 0 * it}
+    bad = judge(drift, case)
+    assert not bad["converged"] and "Cl mean still moving" in bad["reason"]
     # At zero lift, a tiny absolute wobble is still converged.
     assert judge(_history(1000, 0.0, 0.009, 1e-6, 5), case)["converged"]
-    assert not judge(_history(100, 1.2, 0.01, 0, 5), case)["converged"]
+    short = judge(_history(999, 1.2, 0.01, 0, 5), case)
+    assert not short["converged"] and "1000" in short["reason"]
+
+
+def test_convergence_is_on_the_forces_alone():
+    # Forces only (the owner's rule, as STAR-CCM+'s asymptotic monitors): a residual that barely fell does
+    # not stop a run whose Cl and Cd means hold from counting.
+    case = Case(speed=10, rho=1.2, mu=1.8e-5, alpha_deg=0, ref_chord=1, ref_point=(0.25, 0), walls=["wall_0"])
+    v = judge(_history(2000, 1.2, 0.01, 1e-3, 0.5), case)
+    assert v["converged"] and v["residual_drop"] == pytest.approx(0.5, abs=0.01)
+
+
+def test_a_converged_run_reports_the_mean_of_its_last_500_iterations():
+    from aeroengine.wing.su2 import verdict
+
+    case = Case(speed=10, rho=1.2, mu=1.8e-5, alpha_deg=0, ref_chord=1, ref_point=(0.25, 0), walls=["wall_0"])
+    h = _oscillating()
+    v, final = verdict(h, case)
+    assert v["converged"] and not v["unsteady"]
+    assert final(h["CL"]) == pytest.approx(float(np.mean(h["CL"][-500:])))
+    assert final(h["CL"]) != pytest.approx(float(h["CL"][-1]), abs=1e-4)  # the mean, not the last iteration
 
 
 def test_config_per_model():
@@ -209,7 +235,7 @@ with open("history.csv", "w") as h:
     out = m.run(case, tmp_path / "m.su2", tmp_path, fake, cores=1)
     assert out["converged"] and out["stopped_early"]
     # Stopped within a couple of checks of the window filling, not at 100,000 (plus lines in flight).
-    assert out["iterations"] < case.window + 2 * m.WRITE_EVERY + m.STOP_AFTER_WRITE + 50
+    assert out["iterations"] < 2 * case.window + 2 * m.WRITE_EVERY + m.STOP_AFTER_WRITE + 50
     assert out["cl"] == pytest.approx(1.2, abs=1e-6)
 
 
@@ -232,16 +258,56 @@ if not os.path.exists(flag):
     sys.exit(139)
 with open("history.csv", "w") as h:
     h.write('"Inner_Iter","rms[P]","CL","CD"\\n')
-    for it in range(400):
+    for it in range(1200):
         rms, cl, cd = -2 - it / 50, 1.2 + 0.3 * math.exp(-it / 5), 0.02 + 0.01 * math.exp(-it / 5)
         h.write(f"{{it}},{{rms}},{{cl}},{{cd}}\\n"); h.flush()
         print(f"|{{it:>12}}|{{rms:>12.6f}}|{{cl:>12.6f}}|{{cd:>12.6f}}|", flush=True)
 """)
     fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-    case = Case(speed=20, rho=1.2, mu=1.8e-5, alpha_deg=5, ref_chord=0.4, ref_point=(0.1, 0), walls=[], iterations=400)
+    case = Case(speed=20, rho=1.2, mu=1.8e-5, alpha_deg=5, ref_chord=0.4, ref_point=(0.1, 0), walls=[], iterations=1200)
     out = m.run(case, tmp_path / "m.su2", tmp_path, fake, cores=1)
     assert (tmp_path / "started_once").exists(), out
     assert out["converged"], out
+
+
+def test_an_mpi_slots_refusal_starts_again(tmp_path):
+    """GitHub's 4-CPU Linux runner: mpirun -n 6 refused ("not enough slots")
+    and the run failed outright instead of starting again more modestly."""
+    import stat
+    import sys
+
+    from aeroengine.wing import su2 as m
+
+    fake = tmp_path / "SU2_CFD"
+    fake.write_text(f"""#!{sys.executable}
+import math, os, sys
+flag = "started_once"
+if not os.path.exists(flag):
+    open(flag, "w").close()
+    print("There are not enough slots available in the system to satisfy the 6", flush=True)
+    print("slots that were requested by the application:", flush=True)
+    sys.exit(1)
+with open("history.csv", "w") as h:
+    h.write('"Inner_Iter","rms[P]","CL","CD"\\n')
+    for it in range(1200):
+        rms, cl, cd = -2 - it / 50, 1.2 + 0.3 * math.exp(-it / 5), 0.02 + 0.01 * math.exp(-it / 5)
+        h.write(f"{{it}},{{rms}},{{cl}},{{cd}}\\n"); h.flush()
+        print(f"|{{it:>12}}|{{rms:>12.6f}}|{{cl:>12.6f}}|{{cd:>12.6f}}|", flush=True)
+""")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    case = Case(speed=20, rho=1.2, mu=1.8e-5, alpha_deg=5, ref_chord=0.4, ref_point=(0.1, 0), walls=[], iterations=1200)
+    out = m.run(case, tmp_path / "m.su2", tmp_path, fake, cores=1)
+    assert (tmp_path / "started_once").exists(), out
+    assert out["converged"], out
+
+
+def test_mpi_ranks_never_exceed_the_cpus(monkeypatch):
+    from aeroengine.wing import su2 as m
+
+    monkeypatch.setattr("os.cpu_count", lambda: 4)
+    assert m._ranks(6) == 4
+    assert m._ranks(2) == 2
+    assert m._ranks(0) == 1
 
 
 def test_sweep_chains_restarts_and_keeps_to_its_time_limit(monkeypatch, tmp_path):
@@ -551,21 +617,10 @@ def _oscillating(n=4000, cl=1.2, swing=0.01, drift=0.0, res_drop=3.0):
             "CD": 0.02 + 0.02 * swing * np.cos(0.05 * it)}
 
 
-def test_a_run_that_settles_on_average_counts_at_its_mean():
-    # A steady solver wobbling about a steady answer (a laminar bubble, near stall): the strict
-    # rule rejects it, but the mean of the last 300 iterations holds, and that mean is the result.
-    h = _oscillating()
+def test_a_drifting_or_short_run_does_not_converge():
     case = Case(speed=10, rho=1.2, mu=1.8e-5, alpha_deg=0, ref_chord=1, ref_point=(0.25, 0), walls=["wall_0"])
-    assert not judge(h, case)["converged"]
-    s = settled(h)
-    assert s["cl"] == pytest.approx(1.2, abs=0.002) and s["cd"] == pytest.approx(0.02, abs=0.0005)
-    assert s["cl_swing"] == pytest.approx(0.01, rel=0.05)
-
-
-def test_a_drifting_or_short_or_unconverging_run_does_not_settle():
-    assert settled(_oscillating(drift=1e-4)) is None  # the mean creeps about 2% per 300 iterations
-    assert settled(_oscillating(n=500)) is None  # too short to judge two windows
-    assert settled(_oscillating(res_drop=1.0)) is None  # residuals never fell
+    assert not judge(_oscillating(drift=1e-4), case)["converged"]  # the mean creeps about 4% per 500 iterations
+    assert not judge(_oscillating(n=900), case)["converged"]  # too short to judge two windows
 
 
 def test_wing_mesh_writes_the_rans_mesh_and_runs_no_su2(tmp_path):
@@ -952,25 +1007,21 @@ def test_finite_wing_gives_an_unsettled_solve_one_more_go_from_itself(monkeypatc
 
 def test_a_continued_run_measures_its_residual_from_where_the_first_began():
     # Zerihan's wing as on the car: 4,000 iterations from rest took the residual down 3.8 orders; the
-    # continuation from that solution wobbles about the same answer and fell only 0.1 more. Judged on its
-    # own it never "converged" and could not settle; from where the first run began it fell 3.9 orders.
+    # continuation fell only 0.1 more. From where the first run began it fell 3.9 orders.
     cont = _oscillating(res_drop=0.1)  # starts at -3, the first run having begun at +0.8
     case = Case(speed=10, rho=1.2, mu=1.8e-5, alpha_deg=0, ref_chord=1, ref_point=(0.25, 0), walls=["wall_0"])
-    assert settled(cont) is None
     case.residual_start = 0.8
     assert judge(cont, case)["residual_drop"] == pytest.approx(3.9, abs=0.01)
-    assert settled(cont, start=0.8)["cl"] == pytest.approx(1.2, abs=0.002)
 
 
-def test_a_slow_oscillation_settles_over_whole_periods():
+def test_a_slow_oscillation_over_its_window_holds():
     # Zerihan's wing at h/c 0.448: Cl -0.918 +-0.013 with a 500-iteration period (trailing-edge shedding off
-    # its 0.7%-chord base), the mean steady to 0.002 over 4,000 iterations. Means over 300 iterations, less
-    # than a period, swing by more than the 1% allowed; over whole periods they hold.
+    # its 0.7%-chord base): the 500-iteration mean holds, so the run is converged at that mean.
     it = np.arange(4000)
     h = {"rms[P]": np.full(4000, -5.0), "CL": -0.918 + 0.013 * np.sin(2 * np.pi * it / 500),
          "CD": 0.03 + 0.002 * np.cos(2 * np.pi * it / 500)}
-    s = settled(h, start=-1.0)
-    assert s is not None and s["cl"] == pytest.approx(-0.918, abs=0.002) and s["window"] >= 1000
+    case = Case(speed=10, rho=1.2, mu=1.8e-5, alpha_deg=0, ref_chord=1, ref_point=(0.25, 0), walls=["wall_0"])
+    assert judge(h, case)["converged"]
 
 
 def test_an_unsteady_run_gives_its_mean_and_swing_not_a_result_or_nothing():
@@ -983,7 +1034,8 @@ def test_an_unsteady_run_gives_its_mean_and_swing_not_a_result_or_nothing():
     it = np.arange(4000)
     cl = -1.29 + 0.03 * np.sin(2 * np.pi * it / 730) + 0.02 * np.sin(2 * np.pi * it / 310 + 1) + 0.005 * rng.standard_normal(4000)
     h = {"rms[P]": np.linspace(-8.6, -9.3, 4000), "CL": cl, "CD": 0.05 + 0.1 * (cl + 1.29)}
-    assert settled(h, start=-4.9) is None
+    case = Case(speed=10, rho=1.2, mu=1.8e-5, alpha_deg=0, ref_chord=1, ref_point=(0.25, 0), walls=["w"])
+    assert not judge(h, case)["converged"]  # 500-iteration means wander 1.27-1.33: more than 1%
     u = unsteady(h, start=-4.9)
     assert u["cl"] == pytest.approx(-1.29, abs=0.01) and 0.03 < u["cl_swing"] < 0.07
     assert unsteady({**h, "CL": cl + 1e-4 * it}, start=-4.9) is None  # drifting 0.2 over the run: not a mean
@@ -1002,9 +1054,9 @@ def test_a_runs_verdict_and_numbers_come_from_one_place():
     v, final = verdict(h, case)
     assert not v["converged"] and v["unsteady"] and "unsteady" in v["reason"]
     assert final(h["CL"]) == pytest.approx(-1.29, abs=0.01)  # the mean, not the last iteration
-    swing = _oscillating()  # a clean swing still settles, and counts as converged on average
+    swing = _oscillating()  # a clean swing about a steady answer: its mean holds, converged
     v, final = verdict(swing, Case(speed=10, rho=1.2, mu=1.8e-5, alpha_deg=0, ref_chord=1, ref_point=(0.25, 0), walls=["w"]))
-    assert v["converged"] and v["averaged"] and not v["unsteady"]
+    assert v["converged"] and not v["unsteady"]
 
 
 def test_finite_wing_steers_by_an_unsteady_mean(monkeypatch, tmp_path):

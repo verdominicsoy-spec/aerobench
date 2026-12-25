@@ -35,7 +35,7 @@ struct PrismLayerView: View {
     }
 
     private func page(_ layer: PrismLayer?) -> some View {
-        VStack(alignment: .leading, spacing: S37.Space.s4) {
+        VStack(alignment: .leading, spacing: Snell.Space.s4) {
             if let layer { results(layer) }  // otherwise the bad field says how to fix it
             inputPane
         }
@@ -44,7 +44,7 @@ struct PrismLayerView: View {
 
     /// The three STAR values at one size in one surface, what they rest on under them
     private func results(_ layer: PrismLayer) -> some View {
-        VStack(alignment: .leading, spacing: S37.Space.s4) {
+        VStack(alignment: .leading, spacing: Snell.Space.s4) {
             HStack(alignment: .top, spacing: 0) {
                 output("Number of Prism Layers", "\(layer.layers)", "")
                 hairline
@@ -56,76 +56,76 @@ struct PrismLayerView: View {
                        note: "Goes in the prism control, not a surface size")
             }
             .fixedSize(horizontal: false, vertical: true)  // the hairlines would take any spare height
-            Rectangle().fill(S37.C.separator).frame(height: 1)
-            HStack(spacing: S37.Space.s6) {
+            Rectangle().fill(Snell.C.separator).frame(height: 1)
+            HStack(spacing: Snell.Space.s6) {
                 fact("Achieved y+", decimal(layer.achievedYPlus))
                 fact("Re", layer.reynolds.formatted(.number.notation(.scientific).precision(.significantDigits(3))))
                 fact("u*", "\(decimal(layer.frictionVelocity)) m/s")
                 fact("δ", "\(millimetres(layer.boundaryLayer)) mm")
             }
-            .padding(.horizontal, S37.Space.s4)
+            .padding(.horizontal, Snell.Space.s4)
             if !layer.warnings.isEmpty {
-                VStack(alignment: .leading, spacing: S37.Space.s2) {
+                VStack(alignment: .leading, spacing: Snell.Space.s2) {
                     ForEach(layer.warnings, id: \.self) { warning in
                         Label(text(warning, layer), systemImage: "exclamationmark.triangle")
-                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(S37.C.clayInk)
-                            .padding(.horizontal, S37.Space.s3).padding(.vertical, S37.Space.s1)
-                            .background(Capsule().fill(S37.C.clayWash))
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(Snell.C.clayInk)
+                            .padding(.horizontal, Snell.Space.s3).padding(.vertical, Snell.Space.s1)
+                            .background(Capsule().fill(Snell.C.clayWash))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.horizontal, S37.Space.s4)
+                .padding(.horizontal, Snell.Space.s4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .s37Pane(padding: S37.Space.s3)
+        .snellPane(padding: Snell.Space.s3)
     }
 
-    private var hairline: some View { Rectangle().fill(S37.C.separator).frame(width: 1) }
+    private var hairline: some View { Rectangle().fill(Snell.C.separator).frame(width: 1) }
 
     private func output(_ field: String, _ figure: String, _ unit: String, aside: String? = nil, note: String? = nil) -> some View {
-        VStack(alignment: .leading, spacing: S37.Space.s2) {
-            HStack(spacing: S37.Space.s2) {
-                Text(field).font(.system(size: 12, weight: .semibold)).foregroundStyle(S37.C.inkSecondary)
+        VStack(alignment: .leading, spacing: Snell.Space.s2) {
+            HStack(spacing: Snell.Space.s2) {
+                Text(field).font(.system(size: 12, weight: .semibold)).foregroundStyle(Snell.C.inkSecondary)
                 Spacer(minLength: 0)
                 Button { copy(figure, field) } label: {
                     Image(systemName: copied == field ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(S37.C.sageInk)
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Snell.C.sageInk)
                         .frame(width: 28, height: 28).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Copy \(field)")
                 .help("Copy")
             }
-            let value = HStack(alignment: .firstTextBaseline, spacing: S37.Space.s1) {
+            let value = HStack(alignment: .firstTextBaseline, spacing: Snell.Space.s1) {
                 Text(figure).font(.system(size: 32, weight: .semibold)).tracking(-0.9).monospacedDigit()
-                    .foregroundStyle(aside == nil ? S37.C.ink : S37.C.clayInk).lineLimit(1)
-                if !unit.isEmpty { Text(unit).font(.system(size: 16, weight: .medium)).foregroundStyle(S37.C.inkSecondary) }
+                    .foregroundStyle(aside == nil ? Snell.C.ink : Snell.C.clayInk).lineLimit(1)
+                if !unit.isEmpty { Text(unit).font(.system(size: 16, weight: .medium)).foregroundStyle(Snell.C.inkSecondary) }
             }
             if let aside {
-                let note = Text(aside).font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.clayInk).lineLimit(1)
+                let note = Text(aside).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk).lineLimit(1)
                 // beside the figure where it fits, under it where it doesn't
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: S37.Space.s2) { value; note }
-                    VStack(alignment: .leading, spacing: S37.Space.s1) { value; note }
+                    HStack(alignment: .firstTextBaseline, spacing: Snell.Space.s2) { value; note }
+                    VStack(alignment: .leading, spacing: Snell.Space.s1) { value; note }
                 }
             } else {
                 value
             }
             if let note {
-                Text(note).font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkTertiary)
+                Text(note).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .textSelection(.enabled)
-        .padding(.horizontal, S37.Space.s4)
+        .padding(.horizontal, Snell.Space.s4)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func fact(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: S37.Space.s1) {
-            Text(label).foregroundStyle(S37.C.inkTertiary)
-            Text(value).foregroundStyle(S37.C.inkSecondary).monospacedDigit()
+        HStack(alignment: .firstTextBaseline, spacing: Snell.Space.s1) {
+            Text(label).foregroundStyle(Snell.C.inkTertiary)
+            Text(value).foregroundStyle(Snell.C.inkSecondary).monospacedDigit()
         }
         .font(.system(size: 12, weight: .medium))
         .textSelection(.enabled)
@@ -152,60 +152,60 @@ struct PrismLayerView: View {
     }
 
     private var inputPane: some View {
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
-            HStack(spacing: S37.Space.s4) {
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
+            HStack(spacing: Snell.Space.s4) {
                 Menu("Preset") {
                     Button("Wing / floor") { fill(yPlus: 1, layers: nil, stretching: 1.2) }
                     Button("Body / wheels") { fill(yPlus: 40, layers: 4, stretching: 1.25) }
                     Button("Suspension") { fill(yPlus: 40, layers: 3, stretching: 1.3) }
                 }
-                .menuStyle(.borderlessButton).fixedSize()
+                .snellMenuStyle()
                 .font(.system(size: 14, weight: .semibold))
                 // the mode follows Target y+, so it's shown, not picked
                 Text(treatment == .resolved ? "Resolved, y+ about 1" : "Wall functions, y+ 30 to 100")
-                    .font(.system(size: 14)).foregroundStyle(S37.C.inkSecondary)
+                    .font(.system(size: 14)).foregroundStyle(Snell.C.inkSecondary)
                 if inputs != PrismInputs() {
                     Button("Use project values") { set(\.self, PrismInputs(), "Use Project Values") }
-                        .buttonStyle(S37ButtonStyle(kind: .plain))
+                        .buttonStyle(SnellButtonStyle(kind: .plain))
                 }
             }
             // three columns where they fit, then two, then one
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: S37.Space.s5) { flowGroup; geometryGroup; layersGroup }
-                HStack(alignment: .top, spacing: S37.Space.s5) {
-                    VStack(spacing: S37.Space.s5) { flowGroup; layersGroup }
+                HStack(alignment: .top, spacing: Snell.Space.s5) { flowGroup; geometryGroup; layersGroup }
+                HStack(alignment: .top, spacing: Snell.Space.s5) {
+                    VStack(spacing: Snell.Space.s5) { flowGroup; layersGroup }
                     geometryGroup
                 }
-                VStack(spacing: S37.Space.s5) { flowGroup; geometryGroup; layersGroup }
+                VStack(spacing: Snell.Space.s5) { flowGroup; geometryGroup; layersGroup }
             }
             DisclosureGroup(isExpanded: $showWorking) {
                 Text("Re = ρUL/μ and Cf = 0.026 Re^-1/7 (turbulent flat plate) give u* = U √(Cf/2), and y = y+ μ/(ρ u*). STAR reports y+ at the cell centroid, so the near wall thickness is h1 = 2 y, everywhere the first cell is used. Target y+ picks the maths: up to 1 is resolved, 30 to 100 is wall functions. Between 1 and 30 the first cell sits in the buffer layer, so up to 5 uses the resolved maths and above 5 wall functions, with a warning; over 100 uses wall functions with a warning. Resolved: the total is δ = 0.37 L Re^-0.2, and the layer count is what reaches it from h1 at the stretching. Wall functions: the total is h1 (r^n − 1)/(r − 1) for the count you pick. With a gap set, the total is capped at a third of it, since both walls grow prisms into the gap and the core cells need the middle third. With wall functions that means keeping only the layers whose sum fits. STAR 2606 has no stretching field in a custom prism control: it works the stretching out from the three values.")
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkSecondary)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, S37.Space.s2)
+                    .padding(.top, Snell.Space.s2)
             } label: {
-                Text("How it's calculated").font(.system(size: 14, weight: .semibold)).foregroundStyle(S37.C.inkSecondary)
+                Text("How it's calculated").font(.system(size: 14, weight: .semibold)).foregroundStyle(Snell.C.inkSecondary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .s37Pane(padding: S37.Space.s3)
+        .snellPane(padding: Snell.Space.s3)
     }
 
     private var flowGroup: some View {
         group("Flow") {
-            S37FieldRow(label: "Velocity", unit: "m/s", value: project(\.velocity, velocity, "Velocity"),
-                        error: positive(velocity, "a speed", "m/s"), check: S37NumberInput.within(0.1...150, "m/s"))
-            S37FieldRow(label: "Density", unit: "kg/m³", value: project(\.density, density, "Density"),
-                        error: positive(density, "a density", "kg/m³"), check: S37NumberInput.within(0.3...2, "kg/m³"))
-            S37FieldRow(label: "Target y+", value: binding(\.yPlus, "Target y+"), error: positive(yPlus, "a y+", ""))
+            SnellFieldRow(label: "Velocity", unit: "m/s", value: project(\.velocity, velocity, "Velocity"),
+                        error: positive(velocity, "a speed", "m/s"), check: SnellNumberInput.within(0.1...150, "m/s"))
+            SnellFieldRow(label: "Density", unit: "kg/m³", value: project(\.density, density, "Density"),
+                        error: positive(density, "a density", "kg/m³"), check: SnellNumberInput.within(0.3...2, "kg/m³"))
+            SnellFieldRow(label: "Target y+", value: binding(\.yPlus, "Target y+"), error: positive(yPlus, "a y+", ""))
         }
     }
 
     private var geometryGroup: some View {
         group("Geometry") {
-            S37FieldRow(label: "Reference length", unit: "m", value: project(\.length, length, "Reference Length"),
+            SnellFieldRow(label: "Reference length", unit: "m", value: project(\.length, length, "Reference Length"),
                         error: positive(length, "a length", "m"))
-            S37FieldRow(label: "Nearest gap to another wall", unit: "mm", value: gap, prompt: "none",
+            SnellFieldRow(label: "Nearest gap to another wall", unit: "mm", value: gap, prompt: "none",
                         error: clearance < 0 ? "Use a gap above 0 mm, or leave it empty" : nil, width: 72)
         }
     }
@@ -213,17 +213,17 @@ struct PrismLayerView: View {
     private var layersGroup: some View {
         group("Layers") {
             if treatment == .wallFunctions {
-                HStack(spacing: S37.Space.s2) {
-                    Text("Number of layers").font(.system(size: 14)).foregroundStyle(S37.C.ink)
-                    Spacer(minLength: S37.Space.s2)
+                HStack(spacing: Snell.Space.s2) {
+                    Text("Number of layers").font(.system(size: 14)).foregroundStyle(Snell.C.ink)
+                    Spacer(minLength: Snell.Space.s2)
                     Text("\(wallFunctionLayers)").font(.system(size: 14)).monospacedDigit()
                     Stepper("Number of layers", value: binding(\.layers, "Number of Layers"), in: 2...6).labelsHidden()
                         .frame(width: 40, alignment: .leading)
                 }
             }
-            S37FieldRow(label: "Stretching", value: binding(\.stretching, "Stretching"),
+            SnellFieldRow(label: "Stretching", value: binding(\.stretching, "Stretching"),
                         error: stretching > 1 && stretching.isFinite ? nil : "Use stretching above 1")
-            S37FieldRow(label: "Viscosity", unit: "Pa·s", value: project(\.viscosity, viscosity, "Viscosity"),
+            SnellFieldRow(label: "Viscosity", unit: "Pa·s", value: project(\.viscosity, viscosity, "Viscosity"),
                         error: positive(viscosity, "a viscosity", "Pa·s"))
         }
     }
@@ -275,7 +275,7 @@ struct PrismLayerView: View {
     }
 
     private func group<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
-        S37Section(title, rows: rows).frame(minWidth: 300, maxWidth: .infinity, alignment: .topLeading)
+        SnellSection(title, rows: rows).frame(minWidth: 300, maxWidth: .infinity, alignment: .topLeading)
     }
 }
 

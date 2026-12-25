@@ -64,11 +64,11 @@ class Case:
     model: str = DEFAULT_MODEL
     turbulence_intensity: float = 0.01  # for SST and transition, fraction
     iterations: int = 4000
-    residual_drop: float = 4.0  # orders of magnitude, on the pressure residual
-    window: int = 200  # iterations over which Cl and Cd must hold still
-    # Their relative change over the window. 1e-4 failed a fine-mesh SST transition run whose
-    # residuals were down ten orders, Cd moving 5e-6 over 200 iterations: the model's own ripple.
-    tolerance: float = 5e-4
+    # Converged (the owner's rule, 30 Nov 2026, as STAR-CCM+'s asymptotic monitors): the mean of the last
+    # `window` iterations of Cl and Cd moved less than `tolerance` (relative) over the `window` before;
+    # the forces alone decide, the residual is reported but not required. Cl and Cd are that mean.
+    window: int = 500
+    tolerance: float = 0.01
     # Fixed CFL with multigrid: on NACA 0012 an adaptive CFL diverged and
     # CFL 50 diverged at once; CFL 25 on two multigrid levels took the
     # residual down 8 orders in about 1,000 iterations.
@@ -195,9 +195,11 @@ def read_history(path: Path) -> dict[str, np.ndarray]:
 
 
 def judge(history: dict[str, np.ndarray], case: Case) -> dict:
-    """Converged means the pressure residual dropped by `residual_drop`
-    orders and Cl, Cd moved less than `tolerance` (relative) over the last
-    `window` iterations."""
+    """Converged means the running mean of the last `window` iterations of Cl
+    and Cd moved less than `tolerance` (relative, against 0.1 and 0.01 floors:
+    at zero lift a relative change means nothing) over the last `window`
+    iterations, so a run needs two windows. The residual's drop is reported,
+    not required; divergence is caught while the run goes (run)."""
     res_key = next((k for k in history if k.lower() in ("rms[p]", "rms_pressure")), None)
     cl, cd = history.get("CL"), history.get("CD")
     if res_key is None or cl is None or cd is None:
@@ -205,78 +207,30 @@ def judge(history: dict[str, np.ndarray], case: Case) -> dict:
     res = history[res_key]
     start = case.residual_start if case.residual_start is not None else float(res[: min(5, len(res))].max())
     drop = float(start - res[-1])
-    n = len(cl)
-    if n < case.window:
+    n, w = len(cl), case.window
+    if n < 2 * w:
         return {"converged": False, "residual_drop": drop, "cl_change": None, "cd_change": None,
-                "reason": f"only {n} iterations, fewer than the {case.window}-iteration window"}
-    w = slice(n - case.window, n)
+                "reason": f"only {n} iterations, fewer than the {2 * w} needed to judge a {w}-iteration mean"}
 
     def change(v, floor):
-        # Relative to the value, but not below a floor: at zero lift a
-        # relative change means nothing.
-        span = float(np.ptp(v[w]))
-        return span / max(abs(float(v[-1])), floor)
+        c = np.concatenate([[0.0], np.cumsum(np.asarray(v, float))])
+        means = ((c[w:] - c[:-w]) / w)[-w:]  # the mean of each window of w ending in the last w iterations
+        return float(np.ptp(means)) / max(abs(float(means[-1])), floor)
 
     dcl, dcd = change(cl, 0.1), change(cd, 0.01)
-    ok = drop >= case.residual_drop and dcl <= case.tolerance and dcd <= case.tolerance
+    ok = dcl <= case.tolerance and dcd <= case.tolerance
     reason = None
     if not ok:
         parts = []
-        if drop < case.residual_drop:
-            parts.append(f"residual fell {drop:.1f} orders, needs {case.residual_drop:.1f}" if drop >= 0
-                         else f"residual rose {-drop:.1f} orders, needs to fall {case.residual_drop:.1f}")
         if dcl > case.tolerance:
-            parts.append(f"Cl still moving ({dcl:.1e} over the last {case.window} iterations)")
+            parts.append(f"Cl mean still moving ({100 * dcl:.1f}% over the last {w} iterations, needs {100 * case.tolerance:g}%)")
         if dcd > case.tolerance:
-            parts.append(f"Cd still moving ({dcd:.1e})")
+            parts.append(f"Cd mean still moving ({100 * dcd:.1f}%)")
         reason = "; ".join(parts)
     return {"converged": bool(ok), "residual_drop": drop, "cl_change": dcl, "cd_change": dcd, "reason": reason}
 
 
-SETTLE_WINDOW = 300  # iterations: a settled run is judged by the mean over this many
-SETTLE_TOLERANCE = 0.01  # how far that mean may move over the last window, relative
-SETTLE_RESIDUAL_DROP = 2.0  # orders: a run whose residual never fell is not settled, however flat
-
-
-def settled(history: dict[str, np.ndarray], start: float | None = None) -> dict | None:
-    """A run that ended without converging, judged by its average: when the
-    mean of the last SETTLE_WINDOW iterations of Cl and Cd moved less than
-    SETTLE_TOLERANCE (relative, against 0.1 and 0.01 floors) over the last
-    window, the steady solver is wobbling about a steady answer (a laminar
-    bubble, flow near stall) and that mean is the result, with how far Cl
-    swings about it. None when it is drifting, too short or never converging.
-    The stopping rule stays judge's: this only ever rescues the final verdict.
-    start: as Case.residual_start."""
-    res_key = next((k for k in history if k.lower() in ("rms[p]", "rms_pressure")), None)
-    cl, cd = history.get("CL"), history.get("CD")
-    if res_key is None or cl is None or cd is None or len(cl) < 2 * SETTLE_WINDOW:
-        return None
-    # Average over whole swings: a whole number of periods of Cl's oscillation (its strongest frequency
-    # over the last half), at least two and at least SETTLE_WINDOW, or a 300-iteration mean of a
-    # 500-iteration swing itself swings (Zerihan's wing, trailing-edge shedding).
-    half = np.asarray(cl[len(cl) // 2:], float)
-    spectrum = np.abs(np.fft.rfft(half - half.mean()))
-    period = len(half) / (int(np.argmax(spectrum[1:])) + 1) if len(spectrum) > 1 else float(SETTLE_WINDOW)
-    w = int(round(period * max(2, int(np.ceil(SETTLE_WINDOW / period)))))
-    if len(cl) < 2 * w:
-        return None
-    res = history[res_key]
-    if (start if start is not None else res[: min(5, len(res))].max()) - res[-1] < SETTLE_RESIDUAL_DROP:
-        return None
-
-    def running(v):
-        c = np.concatenate([[0.0], np.cumsum(v)])
-        return (c[w:] - c[:-w]) / w  # the mean of each window of w
-
-    out = {}
-    for name, v, floor in (("cl", cl, 0.1), ("cd", cd, 0.01)):
-        m = running(np.asarray(v, float))[-w:]
-        if np.ptp(m) > SETTLE_TOLERANCE * max(abs(float(m[-1])), floor):
-            return None
-        out[name] = float(m[-1])
-    out["cl_swing"] = float(np.ptp(np.asarray(cl[-w:], float)) / 2)
-    out["window"] = w
-    return out
+SETTLE_WINDOW = 300  # iterations: an unsteady run needs four of these to be judged
 
 
 UNSTEADY_RESIDUAL_DROP = 3.0  # orders: the solver did its job; what is left is the flow's own motion
@@ -285,7 +239,7 @@ UNSTEADY_TOLERANCE = 0.03  # the means of the last two quarters agree this well,
 
 def unsteady(history: dict[str, np.ndarray], start: float | None = None) -> dict | None:
     """A run whose flow has no steady answer (separation or shedding that wanders, not a
-    clean swing settled() can average): when the residual fell UNSTEADY_RESIDUAL_DROP
+    clean swing): when the residual fell UNSTEADY_RESIDUAL_DROP
     orders and the means of the last two quarters of Cl and Cd agree within
     UNSTEADY_TOLERANCE, the mean of the last half with how far Cl swings about it
     (half its range there). Not converged, and said so; None when it drifts.
@@ -310,18 +264,12 @@ def unsteady(history: dict[str, np.ndarray], start: float | None = None) -> dict
 
 def verdict(hist: dict[str, np.ndarray], case: Case):
     """A finished run's verdict, and how its numbers are read from the history:
-    converged (the last iteration); settled on average (converged, the mean of
-    whole swings); unsteady (not converged, the mean of its last half, said so);
-    else not converged (the last iteration)."""
+    converged (the mean of the last `case.window` iterations); unsteady (not
+    converged, the mean of its last half, said so); else not converged (the
+    last iteration)."""
     v = {**judge(hist, case), "averaged": False, "unsteady": False}
     if v["converged"]:
-        return v, lambda x: float(x[-1])
-    average = settled(hist, case.residual_start)
-    if average:
-        return ({**v, "converged": True, "averaged": True,
-                 "reason": f"settled on average: Cl and Cd are the means of the last {average['window']} iterations "
-                           f"(Cl swings ±{average['cl_swing']:.3f} about it)"},
-                lambda x: float(np.mean(x[-average["window"]:])))
+        return v, lambda x: float(np.mean(x[-case.window:]))
     wander = unsteady(hist, case.residual_start)
     if wander:
         half = len(hist["CL"]) // 2
@@ -410,6 +358,14 @@ def _start(case: Case, mesh: Path, workdir: Path, su2: Path, cores: int,
     raise AssertionError("unreachable")
 
 
+def _ranks(cores: int) -> int:
+    """MPI ranks for a run: no more than the machine's CPUs. mpirun refuses
+    more ranks than slots ("not enough slots", GitHub's 4-CPU runner asked
+    for 6). Open MPI counts physical cores, so a refusal can still happen
+    with hyperthreads; that one starts again on one core."""
+    return max(1, min(cores, os.cpu_count() or 1))
+
+
 class StartupCrash(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__("SU2 crashed while starting")
@@ -486,6 +442,7 @@ def _run_once(case: Case, mesh: Path, workdir: Path, su2: Path, cores: int,
     (workdir / "su2.cfg").write_text(case.cfg(str(rel)))
     cmd = [str(su2), "su2.cfg"]
     mpirun = shutil.which("mpirun", path=str(su2.parent)) or shutil.which("mpirun")
+    cores = _ranks(cores)
     if cores > 1 and mpirun:
         cmd = [mpirun, "-n", str(cores)] + (["--allow-run-as-root"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []) + cmd
         # One machine: keep Open MPI off the cluster network transports.
@@ -526,7 +483,7 @@ def _run_once(case: Case, mesh: Path, workdir: Path, su2: Path, cores: int,
                     climbed = it
                     _stop(proc)
                     break
-                if it % WRITE_EVERY == STOP_AFTER_WRITE and len(screen["CL"]) > case.window:
+                if it % WRITE_EVERY == STOP_AFTER_WRITE and len(screen["CL"]) >= 2 * case.window:
                     if judge({k: np.array(v) for k, v in screen.items()}, strict)["converged"]:
                         stopped = True
                         report(95, f"converged at iteration {it}")
@@ -551,7 +508,7 @@ def _run_once(case: Case, mesh: Path, workdir: Path, su2: Path, cores: int,
                 last = int(parts[1])
         raise Diverged(last)
     if proc.returncode != 0 and not stopped and not screen["CL"] and any(
-            k in line for line in tail for k in ("MPI_Win_create", "ompi_osc", "MPI_Init")):
+            k in line for line in tail for k in ("MPI_Win_create", "ompi_osc", "MPI_Init", "not enough slots")):
         raise StartupCrash("\n".join(tail[-12:]))
     if (proc.returncode != 0 and not stopped) or not history_file.exists():
         raise EngineError(f"SU2 stopped with exit code {proc.returncode}", "\n".join(tail[-12:]))

@@ -11,10 +11,10 @@ struct FlowFieldView: View {
         @Bindable var flow = app.flow
         VStack(spacing: 0) {
             HStack {
-                S37Segmented(options: FlowFieldModel.Mode.allCases.map { ($0, $0.rawValue) }, selection: $flow.mode)
+                SnellSegmented(options: FlowFieldModel.Mode.allCases.map { ($0, $0.rawValue) }, selection: $flow.mode)
                 Spacer()
                 if let url = flow.sourceURL {
-                    Text(url.lastPathComponent).foregroundStyle(S37.C.inkSecondary).lineLimit(1).truncationMode(.middle)
+                    Text(url.lastPathComponent).foregroundStyle(Snell.C.inkSecondary).lineLimit(1).truncationMode(.middle)
                 }
             }
             .padding(.horizontal, 10)
@@ -35,14 +35,14 @@ struct FlowCalibrateView: View {
 
     var body: some View {
         if app.flow.sourceURL == nil {
-            FlowFramePane().s37Region()  // its empty state opens the video; no setup until there is one
+            FlowFramePane().snellRegion()  // its empty state opens the video; no setup until there is one
         } else {
             HSplitView {
                 FlowSetupPanel()
-                    .s37Region()
+                    .snellRegion()
                     .frame(minWidth: 340, idealWidth: 400, maxWidth: 500)
                 FlowFramePane()
-                    .s37Region()
+                    .snellRegion()
                     .frame(minWidth: 480, maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -61,18 +61,18 @@ struct FlowAdvancedSettings: View {
     var body: some View {
         @Bindable var flow = app.flow
         let cal = flow.calibration
-        VStack(alignment: .leading, spacing: S37.Space.s4) {
-            S37Section("Source") {
+        VStack(alignment: .leading, spacing: Snell.Space.s4) {
+            SnellSection("Source") {
                 if flow.isVideo { VideoTiming() }
                 DisclosureGroup("Capture guide") { CaptureGuide() }
             }
 
-            S37Section("Crop and exclusions", footer: "Look again sets these; check the boxes on the frame.") {
-                HStack(spacing: S37.Space.s3) {
-                    Button(cal.crop == nil ? "Draw crop" : "Redraw crop") { flow.tool = .crop }.buttonStyle(S37ButtonStyle())
-                    Button("Add exclusion") { flow.tool = .exclude }.buttonStyle(S37ButtonStyle())
+            SnellSection("Crop and exclusions", footer: "Look again sets these; check the boxes on the frame.") {
+                HStack(spacing: Snell.Space.s3) {
+                    Button(cal.crop == nil ? "Draw crop" : "Redraw crop") { flow.tool = .crop }.buttonStyle(SnellButtonStyle())
+                    Button("Add exclusion") { flow.tool = .exclude }.buttonStyle(SnellButtonStyle())
                 }
-                .padding(.vertical, S37.Space.s1)
+                .padding(.vertical, Snell.Space.s1)
                 if let job = flow.detectJob, job.status == .failed {
                     JobInlineStatus(job: job)
                 }
@@ -80,13 +80,14 @@ struct FlowAdvancedSettings: View {
                     HStack {
                         Text("Exclusion \(i + 1): \(Int(r[2] - r[0])) × \(Int(r[3] - r[1])) px").monospacedDigit()
                         Spacer()
-                        Button("Remove") { flow.calibration.exclude.remove(at: i) }.buttonStyle(S37ButtonStyle(kind: .plain))
+                        Button("Remove") { flow.calibration.exclude.remove(at: i) }.buttonStyle(SnellButtonStyle(kind: .plain))
                     }
                 }
             }
 
-            S37Section("Colour map") {
-                Picker("Source", selection: Binding(
+            SnellSection("Colour map") {
+                SnellRow("Source") {
+                SnellMenu(label: "Source", selection: Binding(
                     get: { cal.colormap.legend == nil ? (cal.colormap.preset ?? "star_blue_yellow_red") : "legend" },
                     set: { value in
                         if value == "legend" {
@@ -94,23 +95,19 @@ struct FlowAdvancedSettings: View {
                         } else {
                             flow.calibration.colormap = .init(preset: value, legend: nil)
                         }
-                    })) {
-                    Text("STAR-CCM+ blue-yellow-red").tag("star_blue_yellow_red")
-                    Text("Viridis").tag("viridis")
-                    Text("Jet").tag("jet")
-                    Text("Rainbow").tag("rainbow")
-                    Text("Sample the legend…").tag("legend")
+                    }), options: [("star_blue_yellow_red", "STAR-CCM+ blue-yellow-red"), ("viridis", "Viridis"), ("jet", "Jet"),
+                                  ("rainbow", "Rainbow"), ("legend", "Sample the legend…")])
                 }
                 if let legend = cal.colormap.legend {
                     HStack {
-                        Text("Sampled along a line on frame \(legend.frame)").foregroundStyle(S37.C.inkSecondary)
+                        Text("Sampled along a line on frame \(legend.frame)").foregroundStyle(Snell.C.inkSecondary)
                         Spacer()
-                        Button("Redraw legend line") { flow.tool = .legend }.buttonStyle(S37ButtonStyle())
+                        Button("Redraw legend line") { flow.tool = .legend }.buttonStyle(SnellButtonStyle())
                     }
                 }
             }
 
-            S37Section("Scale", footer: cal.ground.track
+            SnellSection("Scale", footer: cal.ground.track
                        ? "Click two points whose \(cal.axes.rightLetter), \(cal.axes.upLetter) you know on one frame; the ground line sets every other frame."
                        : "Click two points whose \(cal.axes.rightLetter), \(cal.axes.upLetter) you know. With a perspective camera, calibrate the first and last frames, or track the ground line.") {
                 Toggle("Track the ground line", isOn: $flow.calibration.ground.track)
@@ -119,13 +116,13 @@ struct FlowAdvancedSettings: View {
                 if cal.ground.track {
                     NumberField(label: "Ground line is at z", unit: "mm", value: mm({ cal.ground.level }, { flow.calibration.ground.level = $0 }))
                 }
-                Picker("Method", selection: $flow.calibration.spatial.mode) {
-                    Text("Two points of known position").tag("points")
-                    Text("Crop size").tag("size")
+                SnellRow("Method") {
+                    SnellMenu(label: "Method", selection: $flow.calibration.spatial.mode,
+                              options: [("points", "Two points of known position"), ("size", "Crop size")])
                 }
                 if cal.spatial.mode == "points" {
                     ForEach(0..<max(cal.spatial.frames.count, 1), id: \.self) { slot in
-                        CalFrameEditor(slot: slot, perspective: cal.spatial.frames.count == 2).padding(.vertical, S37.Space.s1)
+                        CalFrameEditor(slot: slot, perspective: cal.spatial.frames.count == 2).padding(.vertical, Snell.Space.s1)
                     }
                     Toggle(cal.ground.track ? "Also calibrate a second frame (corrects sideways drift)" : "Perspective camera (calibrate a second frame)", isOn: Binding(
                         get: { cal.spatial.frames.count == 2 },
@@ -149,10 +146,9 @@ struct FlowAdvancedSettings: View {
                     NumberField(label: "Bottom-left \(cal.axes.upLetter)", unit: "mm", value: mm({ cal.spatial.origin?.last ?? 0 }, { v in
                         var o = flow.calibration.spatial.origin ?? [0, 0]; o[1] = v; flow.calibration.spatial.origin = o }))
                 }
-                Picker("Grid covers", selection: $flow.calibration.extent) {
-                    Text("Around the flow (automatic)").tag("auto")
-                    Text("Everything any frame sees").tag("all")
-                    Text("Only what every frame sees").tag("common")
+                SnellRow("Grid covers") {
+                    SnellMenu(label: "Grid covers", selection: $flow.calibration.extent,
+                              options: [("auto", "Around the flow (automatic)"), ("all", "Everything any frame sees"), ("common", "Only what every frame sees")])
                 }
                 Toggle("Limit to a window", isOn: Binding(
                     get: { cal.window != nil },
@@ -165,67 +161,64 @@ struct FlowAdvancedSettings: View {
                 }
             }
 
-            S37Section("Plane spacing") {
-                Picker("Spacing", selection: $flow.calibration.planes.mode) {
-                    Text("Even, start to end").tag("linear")
-                    Text("From CSV, one per frame").tag("csv")
-                    Text("From the camera's view angle").tag("camera")
+            SnellSection("Plane spacing") {
+                SnellRow("Spacing") {
+                    SnellMenu(label: "Spacing", selection: $flow.calibration.planes.mode,
+                              options: [("linear", "Even, start to end"), ("csv", "From CSV, one per frame"), ("camera", "From the camera's view angle")])
                 }
                 if cal.planes.mode == "camera" {
                     NumberField(label: "\(cal.axes.sweepLetter) at first frame", unit: "mm", value: mm({ cal.planes.start }, { flow.calibration.planes.start = $0 }))
                     NumberField(label: "View angle", unit: "°", value: Binding(get: { cal.planes.viewAngle ?? 30 },
                                                                             set: { flow.calibration.planes.viewAngle = $0 }))
-                    Picker("Angle spans the frame's", selection: Binding(get: { cal.planes.viewAngleAxis ?? "vertical" },
-                                                                         set: { flow.calibration.planes.viewAngleAxis = $0 })) {
-                        Text("Height").tag("vertical")
-                        Text("Width").tag("horizontal")
+                    SnellRow("Angle spans the frame's") {
+                        SnellMenu(label: "Angle spans the frame's", selection: Binding(get: { cal.planes.viewAngleAxis ?? "vertical" },
+                                                                                        set: { flow.calibration.planes.viewAngleAxis = $0 }),
+                                  options: [("vertical", "Height"), ("horizontal", "Width")])
                     }
                     Text("Read the angle off STAR's view settings. Needs ground tracking and the whole frame as recorded (not cropped or zoomed).")
-                        .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary).fixedSize(horizontal: false, vertical: true)
                 } else if cal.planes.mode == "csv" {
                     HStack {
                         Text("\(cal.planes.positions?.count ?? 0) positions")
                         Spacer()
-                        Button("Import CSV…") { app.importPlanePositionsCSV() }.buttonStyle(S37ButtonStyle())
+                        Button("Import CSV…") { app.importPlanePositionsCSV() }.buttonStyle(SnellButtonStyle())
                     }
                 }
                 HStack {
                     Stepper("First frame \(cal.planes.firstFrame)", value: $flow.calibration.planes.firstFrame, in: 0...max(flow.frameCount - 1, 0))
                     Spacer()
-                    Button("Current") { flow.calibration.planes.firstFrame = flow.frameIndex }.buttonStyle(S37ButtonStyle(kind: .plain))
+                    Button("Current") { flow.calibration.planes.firstFrame = flow.frameIndex }.buttonStyle(SnellButtonStyle(kind: .plain))
                 }
                 HStack {
                     Stepper("Last frame \(cal.planes.lastFrame ?? max(flow.frameCount - 1, 0))",
                             value: Binding(get: { cal.planes.lastFrame ?? max(flow.frameCount - 1, 0) }, set: { flow.calibration.planes.lastFrame = $0 }),
                             in: 0...max(flow.frameCount - 1, 0))
                     Spacer()
-                    Button("Current") { flow.calibration.planes.lastFrame = flow.frameIndex }.buttonStyle(S37ButtonStyle(kind: .plain))
+                    Button("Current") { flow.calibration.planes.lastFrame = flow.frameIndex }.buttonStyle(SnellButtonStyle(kind: .plain))
                 }
                 Stepper("Use every \(cal.planes.stride == 1 ? "frame" : "\(cal.planes.stride) frames")", value: $flow.calibration.planes.stride, in: 1...30)
             }
 
-            S37Section("Masks and filtering", footer: "Geometry and background colours become empty space. Click a swatch to remove it.") {
+            SnellSection("Masks and filtering", footer: "Geometry and background colours become empty space. Click a swatch to remove it.") {
                 HStack(spacing: 6) {
                     ForEach(Array(cal.maskColors.enumerated()), id: \.offset) { i, c in
                         RoundedRectangle(cornerRadius: 4)
                             .fill(Color(red: c[0] / 255, green: c[1] / 255, blue: c[2] / 255))
-                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(S37.C.controlBorder))
+                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Snell.C.controlBorder))
                             .frame(width: 22, height: 22)
                             .help("RGB \(Int(c[0])), \(Int(c[1])), \(Int(c[2]))")
                             .onTapGesture { flow.calibration.maskColors.remove(at: i) }
                     }
                     Spacer()
-                    Button("Pick from frame") { flow.tool = .maskColor }.buttonStyle(S37ButtonStyle())
+                    Button("Pick from frame") { flow.tool = .maskColor }.buttonStyle(SnellButtonStyle())
                 }
-                .padding(.vertical, S37.Space.s1)
+                .padding(.vertical, Snell.Space.s1)
                 NumberField(label: "Mask tolerance", unit: "ΔE", value: $flow.calibration.maskTolerance)
                 NumberField(label: "Reject colours further than", unit: "ΔE", value: $flow.calibration.threshold)
                 Stepper("Median filter \(cal.median <= 1 ? "off" : "\(cal.median) × \(cal.median)")", value: $flow.calibration.median, in: 1...7, step: 2)
-                Picker("Detail", selection: $flow.calibration.detail) {
-                    Text("Fixed width").tag(String?.none)
-                    Text("Low").tag(String?.some("low"))
-                    Text("Medium").tag(String?.some("medium"))
-                    Text("High").tag(String?.some("high"))
+                SnellRow("Detail") {
+                    SnellMenu(label: "Detail", selection: $flow.calibration.detail,
+                              options: [(String?.none, "Fixed width"), (String?.some("low"), "Low"), (String?.some("medium"), "Medium"), (String?.some("high"), "High")])
                 }
                 .help("Low, Medium and High follow the video's own pixels (about 1.5 px a cell) up to 8, 30 or 100 million voxels.")
                 if cal.detail == nil {
@@ -233,12 +226,12 @@ struct FlowAdvancedSettings: View {
                 }
             }
 
-            S37Section("Calibration file") {
-                HStack(spacing: S37.Space.s3) {
-                    Button("Save calibration…") { app.saveFlowCalibrationAs() }.buttonStyle(S37ButtonStyle())
-                    Button("Load…") { app.loadFlowCalibration() }.buttonStyle(S37ButtonStyle())
+            SnellSection("Calibration file") {
+                HStack(spacing: Snell.Space.s3) {
+                    Button("Save calibration…") { app.saveFlowCalibrationAs() }.buttonStyle(SnellButtonStyle())
+                    Button("Load…") { app.loadFlowCalibration() }.buttonStyle(SnellButtonStyle())
                 }
-                .padding(.vertical, S37.Space.s1)
+                .padding(.vertical, Snell.Space.s1)
             }
         }
     }
@@ -260,7 +253,7 @@ struct ImpliedCameraNote: View {
                 Text("These plane positions mean a camera view angle of \(vertical, format: .number.precision(.fractionLength(1)))° across the height (\(horizontal, format: .number.precision(.fractionLength(1)))° across the width), \(distance, format: .number.precision(.fractionLength(2))) m from the first plane. If STAR's view angle differs, the planes are spaced wrongly and the volume is stretched or squashed along \(sweep).")
                 if cam["planes_run_away_from_camera"] as? Bool == false {
                     Text("The positions run towards the camera, but the planes get smaller, so they move away: swap the first and last positions, or check the axes.")
-                        .foregroundStyle(S37.C.clayInk)
+                        .foregroundStyle(Snell.C.clayInk)
                 }
             }
             .font(.system(size: 12))
@@ -274,7 +267,7 @@ struct NumberField: View {
     var unit: String = ""
     var digits = 4
     @Binding var value: Double
-    /// Why a typed number cannot be used (see S37NumberInput.within), or nil.
+    /// Why a typed number cannot be used (see SnellNumberInput.within), or nil.
     var check: ((Double) -> String?)? = nil
     @State private var problem: String?
 
@@ -287,17 +280,17 @@ struct NumberField: View {
     }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: S37.Space.s1) {
-            HStack(spacing: S37.Space.s2) {
-                Text(label).foregroundStyle(S37.C.ink)
-                Spacer(minLength: S37.Space.s2)
-                S37NumberInput(label: label, value: $value, digits: digits, check: check, problem: $problem)
+        VStack(alignment: .trailing, spacing: Snell.Space.s1) {
+            HStack(spacing: Snell.Space.s2) {
+                Text(label).foregroundStyle(Snell.C.ink)
+                Spacer(minLength: Snell.Space.s2)
+                SnellNumberInput(label: label, value: $value, digits: digits, check: check, problem: $problem)
                 // At least 30 wide so short units line up, wider rather than wrapping (kg/m³).
-                Text(unit).font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.inkTertiary)
+                Text(unit).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkTertiary)
                     .lineLimit(1).fixedSize().frame(minWidth: 30, alignment: .leading)
             }
             if let problem {
-                Text(problem).font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.critical)
+                Text(problem).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.critical)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -314,17 +307,17 @@ struct JobInlineStatus: View {
             HStack {
                 ProgressView(value: job.progress, total: 100)
                 Text(job.progressMessage).font(.system(size: 12)).lineLimit(1)
-                Button("Cancel") { app.jobs.cancel(job) }.buttonStyle(S37ButtonStyle(kind: .plain))
+                Button("Cancel") { app.jobs.cancel(job) }.buttonStyle(SnellButtonStyle(kind: .plain))
             }
         case .failed:
             VStack(alignment: .leading) {
-                Label(job.message ?? "Failed", systemImage: "xmark.octagon").foregroundStyle(S37.C.critical)
+                Label(job.message ?? "Failed", systemImage: "xmark.octagon").foregroundStyle(Snell.C.critical)
                 if let d = job.detail { Text(d).font(.system(size: 12, design: .monospaced)).lineLimit(4).textSelection(.enabled) }
             }
         case .cancelled:
-            Label("Cancelled", systemImage: "stop.circle").foregroundStyle(S37.C.inkSecondary)
+            Label("Cancelled", systemImage: "stop.circle").foregroundStyle(Snell.C.inkSecondary)
         case .succeeded:
-            Label("Done", systemImage: "checkmark.circle").foregroundStyle(S37.C.sageInk)
+            Label("Done", systemImage: "checkmark.circle").foregroundStyle(Snell.C.sageInk)
         }
     }
 }
@@ -342,22 +335,22 @@ struct CalFrameEditor: View {
             HStack {
                 Text(perspective ? (slot == 0 ? "First calibration frame" : "Second calibration frame") : "Calibration frame").font(.system(size: 14, weight: .semibold))
                 Spacer()
-                Text(frame.map { "frame \($0.frame)" } ?? "not set").foregroundStyle(S37.C.inkSecondary)
+                Text(frame.map { "frame \($0.frame)" } ?? "not set").foregroundStyle(Snell.C.inkSecondary)
             }
             ForEach(0..<2, id: \.self) { index in
                 let point = frame?.points[safe: index]
                 HStack {
                     Button(index == 0 ? "Click A" : "Click B") { flow.tool = .point(slot: slot, index: index) }
-                        .buttonStyle(S37ButtonStyle())
+                        .buttonStyle(SnellButtonStyle())
                     Text(point.flatMap { $0.px.count == 2 ? "\(Int($0.px[0])), \(Int($0.px[1])) px" : nil } ?? "–")
                         .font(.system(size: 12).monospacedDigit()).frame(width: 90, alignment: .leading)
-                    S37NumberInput(label: flow.calibration.axes.rightLetter, value: worldBinding(index, 0), digits: 2, width: 64)
-                    S37NumberInput(label: flow.calibration.axes.upLetter, value: worldBinding(index, 1), digits: 2, width: 64)
-                    Text("mm").foregroundStyle(S37.C.inkTertiary)
+                    SnellNumberInput(label: flow.calibration.axes.rightLetter, value: worldBinding(index, 0), digits: 2, width: 64)
+                    SnellNumberInput(label: flow.calibration.axes.upLetter, value: worldBinding(index, 1), digits: 2, width: 64)
+                    Text("mm").foregroundStyle(Snell.C.inkTertiary)
                 }
             }
             if perspective {
-                Text("Pick this frame with the frame slider before clicking.").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                Text("Pick this frame with the frame slider before clicking.").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
             }
         }
     }
@@ -390,22 +383,22 @@ struct FlowFramePane: View {
                     Image(systemName: "hand.point.up.left")
                     Text(hint(flow.tool))
                     Spacer()
-                    Button("Cancel") { flow.tool = .none }.buttonStyle(S37ButtonStyle(kind: .plain))
+                    Button("Cancel") { flow.tool = .none }.buttonStyle(SnellButtonStyle(kind: .plain))
                 }
                 .padding(8)
-                .background(S37.C.ochreWash)
+                .background(Snell.C.clayWash)
             }
             FrameCanvas()
             if flow.frameCount > 0 {
                 HStack {
                     Button { Task { await flow.showFrame(flow.frameIndex - 1) } } label: { Label("Previous frame", systemImage: "chevron.left") }
-                        .labelStyle(.iconOnly).buttonStyle(S37ButtonStyle())
+                        .labelStyle(.iconOnly).buttonStyle(SnellButtonStyle())
                     Slider(value: Binding(get: { Double(flow.frameIndex) },
                                           set: { v in Task { await flow.showFrame(Int(v.rounded())) } }),
                            in: 0...Double(max(flow.frameCount - 1, 1)))
                     Button { Task { await flow.showFrame(flow.frameIndex + 1) } } label: { Label("Next frame", systemImage: "chevron.right") }
-                        .labelStyle(.iconOnly).buttonStyle(S37ButtonStyle())
-                    Text("Frame \(flow.frameIndex) of \(flow.frameCount - 1)").font(.callout.monospacedDigit()).frame(width: 140)
+                        .labelStyle(.iconOnly).buttonStyle(SnellButtonStyle())
+                    Text("Frame \(flow.frameIndex) of \(flow.frameCount - 1)").font(.system(size: 14).monospacedDigit()).frame(width: 140)
                 }
                 .padding(8)
             }
@@ -416,7 +409,7 @@ struct FlowFramePane: View {
                         .resizable()
                         .interpolation(.none)
                         .aspectRatio(contentMode: .fit)
-                        .background(Color.gray.opacity(0.3))
+                        .background(Color.white.opacity(0.4).opacity(0.3))
                         .frame(maxHeight: 200)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Check, frame \(flow.previewStats["frame"] as? Int ?? flow.frameIndex)").font(.system(size: 14, weight: .semibold))
@@ -438,8 +431,8 @@ struct FlowFramePane: View {
                             ImpliedCameraNote(ground: ground, sweep: app.flow.calibration.axes.sweepLetter)
                         }
                         Text("Grey is empty. Under about 5 ΔE the colour map fits; much higher, check the colour map and lighting.")
-                            .font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
-                        Button("Hide") { flow.previewImage = nil }.buttonStyle(S37ButtonStyle(kind: .plain))
+                            .font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
+                        Button("Hide") { flow.previewImage = nil }.buttonStyle(SnellButtonStyle(kind: .plain))
                     }
                     .frame(maxWidth: 280, alignment: .leading)
                 }
@@ -531,11 +524,11 @@ struct FrameCanvas: View {
                         }
                 )
             } else {
-                S37EmptyState(title: "No video", line: "Open a Cp0 video (mp4 or mov) or a folder of frames, or try the demo sweep.") {
-                    Button("Open video…") { app.openFlowSourcePanel() }.buttonStyle(S37ButtonStyle(kind: .prominent))
-                    Button("Demo sweep") { app.runFlowDemo() }.buttonStyle(S37ButtonStyle())
+                SnellEmptyState(title: "No video", line: "Open a Cp0 video (mp4 or mov) or a folder of frames, or try the demo sweep.") {
+                    Button("Open video…") { app.openFlowSourcePanel() }.buttonStyle(SnellButtonStyle(kind: .prominent))
+                    Button("Demo sweep") { app.runFlowDemo() }.buttonStyle(SnellButtonStyle())
                 }
-                .background(S37.C.surface)  // black only behind frames, as the CAD Viewer's empty state
+                .background(Snell.C.surface)  // black only behind frames, as the CAD Viewer's empty state
             }
         }
         .background(Color.black.opacity(0.85))
@@ -548,8 +541,8 @@ struct FrameCanvas: View {
         }
         for r in cal.exclude {
             let rect = m.toView(rect: r)
-            ctx.fill(Path(rect), with: .color(S37.C.critical.opacity(0.25)))
-            ctx.stroke(Path(rect), with: .color(S37.C.critical), lineWidth: 1.5)
+            ctx.fill(Path(rect), with: .color(Snell.C.critical.opacity(0.25)))
+            ctx.stroke(Path(rect), with: .color(Snell.C.critical), lineWidth: 1.5)
         }
         if let legend = cal.colormap.legend, legend.p0.count == 2, legend.p1.count == 2 {
             var line = Path()
@@ -562,7 +555,7 @@ struct FrameCanvas: View {
                 let c = m.toView(CGPoint(x: p.px[0], y: p.px[1]))
                 ctx.stroke(Path(ellipseIn: CGRect(x: c.x - 6, y: c.y - 6, width: 12, height: 12)), with: .color(.cyan), lineWidth: 2)
                 let label = (i == 0 ? "A" : "B") + (cal.spatial.frames.count == 2 ? "\(slot + 1)" : "")
-                ctx.draw(Text(label).font(.caption.bold()).foregroundStyle(.cyan), at: CGPoint(x: c.x + 12, y: c.y - 10))
+                ctx.draw(Text(label).font(.system(size: 12, weight: .medium).bold()).foregroundStyle(.cyan), at: CGPoint(x: c.x + 12, y: c.y - 10))
             }
         }
         if let measure = cal.measure, measure.p0.count == 2, measure.p1.count == 2 {
@@ -576,10 +569,10 @@ struct FrameCanvas: View {
                 line.move(to: CGPoint(x: end.x, y: end.y - 8))
                 line.addLine(to: CGPoint(x: end.x, y: end.y + 8))
             }
-            let colour = S37.C.clayInk.opacity(here ? 1 : 0.4)
+            let colour = Snell.C.clayInk.opacity(here ? 1 : 0.4)
             ctx.stroke(line, with: .color(colour), lineWidth: 2.5)
             let label = measure.width > 0 ? "\(Int((measure.width * 1000).rounded())) mm" : "type the width"
-            ctx.draw(Text(here ? label : "\(label), on frame \(measure.frame)").font(.caption.bold()).foregroundStyle(colour),
+            ctx.draw(Text(here ? label : "\(label), on frame \(measure.frame)").font(.system(size: 12, weight: .medium).bold()).foregroundStyle(colour),
                      at: CGPoint(x: (a.x + b.x) / 2, y: a.y - 14))
         }
         if let a = dragStart, let b = dragNow {
@@ -611,8 +604,8 @@ struct CaptureGuide: View {
             Text("• Step the plane by a constant distance per frame, or keep a list of positions.")
             Text("• Hide the legend and axis triad, unless you want to sample the legend, then exclude it.")
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.white.opacity(0.6))
         .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -624,10 +617,10 @@ struct FlowExploreView: View {
 
     var body: some View {
         if app.flow.volume == nil {
-            S37EmptyState(title: "No volume yet", line: "Calibrate a video and build it in 3D first.") {
-                Button("Calibrate") { app.flow.mode = .calibrate }.buttonStyle(S37ButtonStyle(kind: .prominent))
+            SnellEmptyState(title: "No volume yet", line: "Calibrate a video and build it in 3D first.") {
+                Button("Calibrate") { app.flow.mode = .calibrate }.buttonStyle(SnellButtonStyle(kind: .prominent))
             }
-            .s37Region()
+            .snellRegion()
         } else {
             explore
         }
@@ -636,12 +629,14 @@ struct FlowExploreView: View {
     private var explore: some View {
         HSplitView {
             FlowExplorePanel()
-                .s37Region()
+                .snellRegion()
                 .frame(minWidth: 300, idealWidth: 340, maxWidth: 440)
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    ForEach(StandardView.allCases) { v in Button(v.title) { app.flow.viewer.look(from: v) } }
-                    Button("Fit") { app.flow.viewer.fitAll() }
+                    ForEach(StandardView.allCases) { v in
+                        Button(v.title) { app.flow.viewer.look(from: v) }.help("\(v.title) view (\(v.key))")
+                    }
+                    Button("Fit") { app.flow.viewer.fitAll() }.help("Fit everything (F)")
                     Divider().frame(height: 14)
                     Button("Side profile") {
                         app.flow.sliceCut = .side
@@ -652,15 +647,15 @@ struct FlowExploreView: View {
                     .disabled(app.flow.volume == nil)
                     Spacer()
                 }
-                .buttonStyle(S37ButtonStyle())
-                .padding(S37.Space.s2)
+                .buttonStyle(SnellButtonStyle())
+                .padding(Snell.Space.s2)
                 Divider()
                 Viewer3DView(viewer: app.flow.viewer)
                 Divider()
                 SliceCompare()
                     .frame(height: 240)
             }
-            .s37Region()
+            .snellRegion()
             .frame(minWidth: 480, maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -672,9 +667,9 @@ struct FlowExplorePanel: View {
     var body: some View {
         @Bindable var flow = app.flow
         ScrollView {
-          VStack(alignment: .leading, spacing: S37.Space.s4) {
+          VStack(alignment: .leading, spacing: Snell.Space.s4) {
             if let v = flow.volume {
-                S37Section("Volume") {
+                SnellSection("Volume") {
                     LabeledContent("Grid", value: "\(v.nx) × \(v.ny) × \(v.nz)")
                     LabeledContent("x", value: range(v.x.first ?? 0, v.x.last ?? 0))
                     LabeledContent("y", value: range(v.y.first ?? 0, v.y.last ?? 0))
@@ -683,9 +678,9 @@ struct FlowExplorePanel: View {
                     LabeledContent("Planes along", value: v.sweepLetter)
                 }
 
-                S37Section("Slice") {
-                    S37Segmented(options: FlowVolume.Cut.allCases.map { ($0, $0.rawValue) }, selection: $flow.sliceCut)
-                        .padding(.vertical, S37.Space.s1)
+                SnellSection("Slice") {
+                    SnellSegmented(options: FlowVolume.Cut.allCases.map { ($0, $0.rawValue) }, selection: $flow.sliceCut)
+                        .padding(.vertical, Snell.Space.s1)
                     let n = v.sliceCount(flow.sliceCut), normal = v.axes(flow.sliceCut).normal
                     Slider(value: Binding(get: { Double(flow.sliceIndex) }, set: { flow.sliceIndex = Int($0.rounded()) }),
                            in: 0...Double(max(n - 1, 1)))
@@ -694,14 +689,14 @@ struct FlowExplorePanel: View {
                     Toggle("Show the slice in 3D", isOn: $flow.sliceIn3D)
                 }
 
-                S37Section("Isosurfaces", footer: "Releasing a slider recomputes. Empty space counts as the top of the range, so surfaces close around bodies.") {
+                SnellSection("Isosurfaces", footer: "Releasing a slider recomputes. Empty space counts as the top of the range, so surfaces close around bodies.") {
                     ForEach($flow.isoLevels) { $iso in
-                        IsoRow(iso: $iso, volume: v).padding(.vertical, S37.Space.s1)
+                        IsoRow(iso: $iso, volume: v).padding(.vertical, Snell.Space.s1)
                     }
-                    Button("Add isosurface") { app.addIsosurface() }.buttonStyle(S37ButtonStyle())
+                    Button("Add isosurface") { app.addIsosurface() }.buttonStyle(SnellButtonStyle())
                 }
 
-                S37Section("Value window") {
+                SnellSection("Value window") {
                     Toggle("Show voxels between", isOn: $flow.windowOn)
                     if flow.windowOn {
                         LabeledContent("Low \(flow.windowLo, format: .number.precision(.fractionLength(2)))") {
@@ -713,11 +708,11 @@ struct FlowExplorePanel: View {
                     }
                 }
 
-                S37Section("Object", footer: "Where there's no fluid: wherever the video showed a mask colour (white geometry by default). Volumes built before this existed need building again.") {
+                SnellSection("Object", footer: "Where there's no fluid: wherever the video showed a mask colour (white geometry by default). Volumes built before this existed need building again.") {
                     Toggle("Show the object", isOn: Binding(get: { flow.objectOn }, set: { app.setFlowObject($0) }))
                     if flow.objectComputing { ProgressView().controlSize(.small) }
                     if let error = flow.objectError {
-                        Text(error).font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.clayInk)
+                        Text(error).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk)
                     }
                     if flow.objectOn {
                         LabeledContent("Opacity") {
@@ -733,7 +728,7 @@ struct FlowExplorePanel: View {
                     }
                 }
 
-                S37Section("Car", footer: "The model open in the CAD Viewer, in its own coordinates. If the car sits in the wrong place, the offset moves it.") {
+                SnellSection("Car", footer: "The model open in the CAD Viewer, in its own coordinates. If the car sits in the wrong place, the offset moves it.") {
                     Toggle("Show the car from the CAD Viewer", isOn: Binding(get: { flow.cadOn }, set: { app.setFlowCAD($0) }))
                     if flow.cadOn {
                         LabeledContent("Opacity") {
@@ -744,42 +739,42 @@ struct FlowExplorePanel: View {
                         HStack {
                             Text("Offset (mm)")
                             ForEach(0..<3, id: \.self) { axis in
-                                S37NumberInput(label: ["x", "y", "z"][axis], value: Binding(get: { flow.cadOffset[axis] }, set: {
+                                SnellNumberInput(label: ["x", "y", "z"][axis], value: Binding(get: { flow.cadOffset[axis] }, set: {
                                     flow.cadOffset[axis] = $0
                                     flow.updateIsosurfaces()
                                 }), digits: 1, width: 60)
                             }
                         }
                         Button("Take again from the CAD Viewer") { app.setFlowCAD(true) }
-                            .buttonStyle(S37ButtonStyle())
+                            .buttonStyle(SnellButtonStyle())
                             .help("After hiding parts or opening another model there")
                     }
                 }
 
-                S37Section("Export") {
-                    S37Row("Slice") {
+                SnellSection("Export") {
+                    SnellRow("Slice") {
                         Button("PNG…") { app.exportSliceImage() }
                             .disabled(flow.sliceImage == nil)
                             .help("With its position, extents, a scale bar and the colour bar")
                     }
-                    S37Row("Isosurfaces") {
+                    SnellRow("Isosurfaces") {
                         Button(".glb") { app.exportFlow(.isoGLB) }
                         Button(".obj (mm)") { app.exportFlow(.isoOBJ) }
                     }
-                    S37Row("Extrapolated Body") {
+                    SnellRow("Extrapolated Body") {
                         Button(".stp (mm)") { app.exportFlow(.objectSTEP) }
                             .disabled(flow.objectModel == nil)
                             .help("The object built from the flow, as a solid for CAD")
                     }
-                    S37Row("Volume") {
+                    SnellRow("Volume") {
                         Button(".npz") { app.exportFlow(.volumeNPZ) }
                         Button(".vti (ParaView)") { app.exportFlow(.volumeVTI) }
                     }
                 }
-                .buttonStyle(S37ButtonStyle())
+                .buttonStyle(SnellButtonStyle())
             }
           }
-          .padding(S37.Space.s3)
+          .padding(Snell.Space.s3)
         }
     }
 
@@ -801,7 +796,7 @@ struct IsoRow: View {
                     .fill(Color(red: Double(c.x), green: Double(c.y), blue: Double(c.z)))
                     .frame(width: 16, height: 16)
                 Text("Cp0 =")
-                S37NumberInput(label: "level", value: $iso.level, digits: 3, width: 70,
+                SnellNumberInput(label: "level", value: $iso.level, digits: 3, width: 70,
                                onCommit: { app.computeIsosurface(iso.id) })
                 if iso.computing { ProgressView().controlSize(.small) }
                 Spacer()
@@ -812,13 +807,13 @@ struct IsoRow: View {
                     app.flow.isoLevels.removeAll { $0.id == iso.id }
                     app.flow.updateIsosurfaces()
                 } label: { Image(systemName: "minus.circle") }
-                .buttonStyle(.borderless)
+                .buttonStyle(SnellButtonStyle(kind: .plain))
             }
             Slider(value: $iso.level, in: volume.vmin...volume.vmax, onEditingChanged: { editing in
                 if !editing { app.computeIsosurface(iso.id) }
             })
             HStack {
-                Text("Opacity").font(.caption)
+                Text("Opacity").font(.system(size: 12, weight: .medium))
                 Slider(value: $iso.opacity, in: 0.1...1, onEditingChanged: { editing in
                     if !editing { app.flow.updateIsosurfaces() }
                 })
@@ -848,7 +843,7 @@ struct SliceCompare: View {
                 lengthways(v, flow)
             } else {
             VStack(alignment: .leading, spacing: 4) {
-                Text(flow.volume.map { "Video frame \($0.frames[safe: flow.sliceIndex] ?? 0)" } ?? "Video frame").font(.caption).bold()
+                Text(flow.volume.map { "Video frame \($0.frames[safe: flow.sliceIndex] ?? 0)" } ?? "Video frame").font(.system(size: 12, weight: .medium)).bold()
                 if let image = flow.sliceFrameImage {
                     Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fit)
                 } else {
@@ -857,7 +852,7 @@ struct SliceCompare: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 if let v = flow.volume {
-                    Text("Reconstructed, \(v.sweepLetter) = \(String(format: "%.0f", v.planePosition(flow.sliceIndex) * 1000)) mm").font(.caption).bold()
+                    Text("Reconstructed, \(v.sweepLetter) = \(String(format: "%.0f", v.planePosition(flow.sliceIndex) * 1000)) mm").font(.system(size: 12, weight: .medium)).bold()
                     if let slice = flow.sliceImage {
                         // Laid out as the video showed it: the right axis across, the up axis up.
                         let across = v.range(v.right.index), upward = v.range(v.up.index)
@@ -868,14 +863,14 @@ struct SliceCompare: View {
                             .resizable()
                             .interpolation(.none)
                             .aspectRatio((across.upperBound - across.lowerBound) / max(upward.upperBound - upward.lowerBound, 1e-9), contentMode: .fit)
-                            .background(Color.gray.opacity(0.3))
+                            .background(Color.white.opacity(0.4).opacity(0.3))
                             .overlay(alignment: .bottomLeading) { axisLabel("\(v.right.letter) \(Int(left * 1000))") }
                             .overlay(alignment: .bottomTrailing) { axisLabel("\(v.right.letter) \(Int(rightEnd * 1000)) mm") }
                             .overlay(alignment: .topLeading) { axisLabel("\(v.up.letter) \(Int(top * 1000)) mm") }
                             .overlay { ProbeLayer() }
                     }
                 } else {
-                    Text("Reconstructed").font(.caption).bold()
+                    Text("Reconstructed").font(.system(size: 12, weight: .medium)).bold()
                     Rectangle().fill(.quaternary)
                 }
             }
@@ -890,13 +885,13 @@ struct SliceCompare: View {
         let across = v.range(a.across), upward = v.range(a.up)
         VStack(alignment: .leading, spacing: 4) {
             Text("\(flow.sliceCut.rawValue), \(v.axisLetter(a.normal)) = \(String(format: "%.0f", v.slicePosition(flow.sliceCut, flow.sliceIndex) * 1000)) mm")
-                .font(.caption).bold()
+                .font(.system(size: 12, weight: .medium)).bold()
             if let slice = flow.sliceImage {
                 Image(decorative: slice, scale: 1)
                     .resizable()
                     .interpolation(.none)
                     .aspectRatio((across.upperBound - across.lowerBound) / max(upward.upperBound - upward.lowerBound, 1e-9), contentMode: .fit)
-                    .background(Color.gray.opacity(0.3))
+                    .background(Color.white.opacity(0.4).opacity(0.3))
                     .overlay(alignment: .bottomLeading) { axisLabel("\(v.axisLetter(a.across)) \(Int(across.lowerBound * 1000))") }
                     .overlay(alignment: .bottomTrailing) { axisLabel("\(v.axisLetter(a.across)) \(Int(across.upperBound * 1000)) mm") }
                     .overlay(alignment: .topLeading) { axisLabel("\(v.axisLetter(a.up)) \(Int(upward.upperBound * 1000)) mm") }
@@ -910,7 +905,7 @@ struct SliceCompare: View {
 
     private func axisLabel(_ text: String) -> some View {
         Text(text)
-            .font(.caption2.monospacedDigit())
+            .font(.system(size: 12).monospacedDigit())
             .padding(2)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 3))
     }
@@ -933,16 +928,16 @@ struct VideoTiming: View {
                             flow.detectedFps.map { String(format: "%.3f", $0) } ?? "no",
                             flow.detectedDuration.map { String(format: "%.2f", $0) } ?? "no",
                             flow.calibration.video?.fps ?? 0, flow.frameCount))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
                 LabeledContent("Frame rate") {
-                    S37NumberInput(label: "Frame rate", value: $fps, digits: 3, prompt: "as reported",
-                                   check: S37NumberInput.within(1...10_000, "fps"), optional: true)
-                    Text("fps").foregroundStyle(.secondary)
+                    SnellNumberInput(label: "Frame rate", value: $fps, digits: 3, prompt: "as reported",
+                                   check: SnellNumberInput.within(1...10_000, "fps"), optional: true)
+                    Text("fps").foregroundStyle(.white.opacity(0.6))
                 }
                 LabeledContent("Length") {
-                    S37NumberInput(label: "Length", value: $duration, digits: 3, prompt: "as reported",
-                                   check: S37NumberInput.within(0.001...86_400, "s"), optional: true)
-                    Text("s").foregroundStyle(.secondary)
+                    SnellNumberInput(label: "Length", value: $duration, digits: 3, prompt: "as reported",
+                                   check: SnellNumberInput.within(0.001...86_400, "s"), optional: true)
+                    Text("s").foregroundStyle(.white.opacity(0.6))
                 }
                 HStack {
                     Button("Apply") { Task { await flow.setVideoTiming(fps: fps, duration: duration) } }
@@ -954,7 +949,7 @@ struct VideoTiming: View {
                     .disabled(typed?.typedFps == nil && typed?.typedDuration == nil)
                 }
                 Text("Type these when the export's frame rate or length is wrong (STAR-CCM+ shows both in its animation export settings). Frame numbers follow the new timing, so set it before picking calibration frames.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
             }
         }
         .onAppear {
@@ -988,7 +983,7 @@ struct SliceExportView: View {
                 .resizable()
                 .interpolation(.none)
                 .frame(width: width, height: height)
-                .background(Color.gray.opacity(0.25))
+                .background(Color.white.opacity(0.4).opacity(0.25))
             HStack {
                 Text("\(volume.axisLetter(axes.across)) \(Int(((flipAcross ? across.upperBound : across.lowerBound) * 1000).rounded())) mm")
                 Spacer()
@@ -1060,7 +1055,7 @@ struct ProbeLayer: View {
                     let p = v.slicePoint(flow.sliceCut, flow.sliceIndex, fx: f.x, fy: f.y)
                     let text = v.value(at: p).map { String(format: "Cp0 %.2f", $0) } ?? "no flow"
                     Text("\(text) at \(Int((p.x * 1000).rounded())), \(Int((p.y * 1000).rounded())), \(Int((p.z * 1000).rounded())) mm")
-                        .font(.caption2.monospacedDigit())
+                        .font(.system(size: 12).monospacedDigit())
                         .padding(2)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 3))
                         .offset(x: min(h.x + 10, max(size.width - 190, 0)), y: max(h.y - 22, 0))
@@ -1104,12 +1099,12 @@ struct ProbeChart: View {
         let points = profile.enumerated().compactMap { k, p in p.value.map { Point(id: k, mm: p.distance * 1000, value: Double($0)) } }
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Cp0 along the line").font(.caption).bold()
+                Text("Cp0 along the line").font(.system(size: 12, weight: .medium)).bold()
                 Spacer()
-                Button("Clear") { flow.probeLine = nil }.buttonStyle(.link).font(.caption)
+                Button("Clear") { flow.probeLine = nil }.buttonStyle(SnellButtonStyle(kind: .plain)).font(.system(size: 12, weight: .medium))
             }
             if points.isEmpty {
-                Text("No flow along this line.").font(.caption).foregroundStyle(.secondary)
+                Text("No flow along this line.").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Chart(points) { p in
@@ -1121,7 +1116,7 @@ struct ProbeChart: View {
                 .chartYScale(domain: .automatic(includesZero: false))
                 if let lo = points.min(by: { $0.value < $1.value }) {
                     Text(String(format: "Lowest %.2f at %.0f mm; %d of %d samples have flow", lo.value, lo.mm, points.count, profile.count))
-                        .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.system(size: 12).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
                 }
             }
         }

@@ -114,6 +114,30 @@ public struct RulesBox: Codable, Equatable, Sendable {
 
     public func contains(_ p: SIMD2<Double>) -> Bool { p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY }
 
+    /// Along the flow (m); setting it keeps the front edge.
+    public var length: Double {
+        get { maxX - minX }
+        set { maxX = minX + max(newValue, 0) }
+    }
+
+    /// Up (m); setting it keeps the bottom edge.
+    public var height: Double {
+        get { maxY - minY }
+        set { maxY = minY + max(newValue, 0) }
+    }
+
+    /// The low-x edge the flow meets first; setting it moves the whole box.
+    public var frontX: Double {
+        get { minX }
+        set { maxX += newValue - minX; minX = newValue }
+    }
+
+    /// The low-y edge; setting it moves the whole box.
+    public var bottomY: Double {
+        get { minY }
+        set { maxY += newValue - minY; minY = newValue }
+    }
+
     /// The box with each edge moved in by its clearance.
     public func inset(by c: RulesClearance) -> RulesBox {
         var b = self
@@ -174,6 +198,8 @@ public struct Wing: Codable, Equatable, Sendable {
     public var rulesFor: WingPosition = .rear
     public var otherRulesBox: RulesBox?  // the other position's box, kept while it is not in force
     public var rulesClearance = RulesClearance()  // kept inside each edge of the rules box
+    /// On a base car, the box was typed in and no longer follows the car
+    public var rulesBoxTyped = false
     public var minGap: Double  // m, closer than this is flagged
     public var span: Double  // m, for turning 2D coefficients into ClA and CdA
     public var factor3D: Double  // 2D to 3D: below 1 for a finite wing, user's estimate
@@ -217,6 +243,7 @@ public struct Wing: Codable, Equatable, Sendable {
         rulesFor = try c.decodeIfPresent(WingPosition.self, forKey: .rulesFor) ?? .rear
         otherRulesBox = try c.decodeIfPresent(RulesBox.self, forKey: .otherRulesBox)
         rulesClearance = try c.decodeIfPresent(RulesClearance.self, forKey: .rulesClearance) ?? RulesClearance()
+        rulesBoxTyped = try c.decodeIfPresent(Bool.self, forKey: .rulesBoxTyped) ?? false
         minGap = try c.decodeIfPresent(Double.self, forKey: .minGap) ?? 0.005
         span = try c.decodeIfPresent(Double.self, forKey: .span) ?? 1.0
         factor3D = try c.decodeIfPresent(Double.self, forKey: .factor3D) ?? 1.0
@@ -433,15 +460,23 @@ public struct Wing: Codable, Equatable, Sendable {
     /// Every element's guide points for CATIA's GSD_PointSplineLoftFromExcel sheet: one
     /// StartCurve/EndCurve spline per element inside one StartLoft/EndLoft block (the
     /// macro's import fails without it), X,Y,Z in mm in columns A to C, End last.
+    /// In the car's axes, as the team's CATIA parts have it: the section on the XZ
+    /// plane, flow along -X, Z up, so X = -x, Y = 0, Z = y and nothing needs turning.
+    /// After EndLoft, one loose point (the macro makes it, no spline takes it): where
+    /// the tangent at the wing's furthest-forward point meets the one at its lowest.
     /// The trailing edge stays as the section has it (CATIA joins it with a line).
     public func catiaCSV() -> String {
+        func row(_ p: SIMD2<Double>) -> String { String(format: "%.4f,0,%.4f", -p.x * 1000, p.y * 1000) }
         var lines = ["StartLoft"]
         for i in elements.indices {
             lines.append("StartCurve")
-            lines += guidePoints(of: i).map { String(format: "%.4f,%.4f,0", $0.x * 1000, $0.y * 1000) }
+            lines += guidePoints(of: i).map(row)
             lines.append("EndCurve")
         }
-        return (lines + ["EndLoft", "End"]).joined(separator: "\n") + "\n"
+        lines.append("EndLoft")
+        let all = elements.flatMap { $0.placed() }
+        if let front = all.map(\.x).min(), let low = all.map(\.y).min() { lines.append(row(SIMD2(front, low))) }
+        return (lines + ["End"]).joined(separator: "\n") + "\n"
     }
 
     /// The whole wing as a Designcenter NX journal (Tools ▸ Journal ▸ Play):

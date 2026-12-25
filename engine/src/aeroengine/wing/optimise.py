@@ -12,12 +12,13 @@ for the app to read."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
@@ -33,6 +34,7 @@ OBJECTIVES = {
     "max_cla": "Most downforce (ClA)",
     "max_efficiency": "Best efficiency (ClA/CdA)",
     "max_cla_cda_cap": "Most downforce under a drag limit",
+    "min_cda_cla_target": "Least drag for a downforce",
     "balance": "Hit an aero balance",
     "max_cl": "Most downforce (lift, upright)",
     "max_ld": "Best L/D (2D section)",
@@ -53,7 +55,13 @@ SEPARATED_DRAG = 3.0  # a RANS check with more than this times the estimate's dr
 # (Changing them changes every estimate score: bump estimate.VERSION.)
 MARGIN = 2.0
 MARGIN_COST = 0.5
+EDGE = 0.10  # refine: a RANS best this share of its window from an inner edge makes the window follow it
+MAX_WINDOWS = 6
 DISTINCT = 0.05  # of a variable's range: how far apart two checked designs must be in at least one
+# A RANS trial counts as failed (like one that never settles) when an element stalls from its leading
+# edge or its trailing-edge separation runs over this share of its chord. Less is ordinary on a loaded
+# flap (problem A: 16 to 29% from a 23 deg flap, lift still rising) and RANS counts it in Cl and Cd.
+MASSIVE_SHARE = 0.30
 
 
 @dataclass
@@ -98,6 +106,7 @@ class CarScore:
     axles: tuple[float, float] | None
     cda_cap: float | None = None
     rear_target: float | None = None
+    cla_target: float | None = None  # min_cda_cla_target: the downforce (ClA, m2; the car's with a base) to reach
 
     def wing(self, load: float, cd: float, wing: Wing) -> tuple[float, float, float]:
         """ClA and CdA of this wing on its own total chord, and its centre of pressure
@@ -146,8 +155,11 @@ class Spec:
             raise EngineError("the drag cap objective needs a Cd cap above zero")
         if self.objective == "min_cd_cl_target" and not (self.cl_target and self.cl_target > 0):
             raise EngineError("the downforce target objective needs a target Cl above zero")
-        if self.objective in ("max_cla", "max_efficiency", "max_cla_cda_cap", "balance") and self.car is None:
+        if self.objective in ("max_cla", "max_efficiency", "max_cla_cda_cap", "balance", "min_cda_cla_target") \
+                and self.car is None:
             raise EngineError(f"the {self.objective} goal needs the wing's span and 3D settings")
+        if self.objective == "min_cda_cla_target" and not (self.car and self.car.cla_target and self.car.cla_target > 0):
+            raise EngineError("the least-drag goal needs a downforce target (ClA) above zero")
         if self.objective == "max_cla_cda_cap" and not (self.car and self.car.cda_cap and self.car.cda_cap > 0):
             raise EngineError("the drag limit goal needs a CdA limit above zero")
         if self.objective == "balance" and not (self.car and self.car.base and self.car.axles
@@ -185,7 +197,7 @@ class Spec:
 
     @property
     def direction(self) -> str:
-        return "minimize" if self.objective in ("min_cd_cl_target", "min_lap_time") else "maximize"
+        return "minimize" if self.objective in ("min_cd_cl_target", "min_cda_cla_target", "min_lap_time") else "maximize"
 
 
 def score(spec: Spec, load: float, cd: float, wing: Wing | None = None,
@@ -197,7 +209,7 @@ def score(spec: Spec, load: float, cd: float, wing: Wing | None = None,
     None for RANS), which costs load within MARGIN of the line."""
     if margin is not None and margin < MARGIN:
         load -= abs(load) * MARGIN_COST * ((MARGIN - margin) / MARGIN) ** 2
-    if spec.objective in ("max_cla", "max_efficiency", "max_cla_cda_cap", "balance"):
+    if spec.objective in ("max_cla", "max_efficiency", "max_cla_cda_cap", "balance", "min_cda_cla_target"):
         if wing is None:
             raise EngineError(f"the {spec.objective} goal scores a wing, not bare coefficients")
         car = spec.car
@@ -212,6 +224,10 @@ def score(spec: Spec, load: float, cd: float, wing: Wing | None = None,
                 # add a plain wing's induced drag, CL^2 / (pi AR) on span x chord = ClA^2 / (pi b^2).
                 drag += cla**2 / (np.pi * car.span**2)  # type: ignore[union-attr]
             return total / max(drag, 1e-9), True
+        if spec.objective == "min_cda_cla_target":
+            drag = n.get("car_cda", n["cda"])
+            short = max(0.0, 1 - n.get("car_cla", cla) / car.cla_target)  # type: ignore[union-attr,operator]
+            return drag + PENALTY * short * abs(drag), short == 0
         if spec.objective == "max_cla_cda_cap":
             over = max(0.0, n.get("car_cda", n["cda"]) / car.cda_cap - 1)  # type: ignore[union-attr,operator]
             return cla - PENALTY * over, over == 0
@@ -292,8 +308,11 @@ Evaluate = Callable[[Wing, Path], dict]
 
 def run(base: Wing, spec: Spec, evaluate: Evaluate, storage: Path, name: str, workroot: Path,
         progress: Callable[[float, str], None] = lambda p, m: None, log: Callable[..., None] = lambda *a, **k: None,
-        keep_runs: bool = False, info: dict | None = None) -> dict:
+        keep_runs: bool = False, info: dict | None = None, seeds: list[dict] | None = None,
+        deadline: float | None = None) -> dict:
     """Runs (or resumes) the study until it holds spec.trials finished trials.
+    seeds: the first trials of a new study (variable values), instead of the wing as drawn.
+    deadline: no new trial starts after this time (time.time()), except queued ones.
     evaluate(wing, folder) returns at least cl, cd, converged and reason, or
     raises EngineError; one call per trial, up to spec.parallel at once."""
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -333,7 +352,10 @@ def run(base: Wing, spec: Spec, evaluate: Evaluate, storage: Path, name: str, wo
         rdb.set_trial_state_values(t._trial_id, optuna.trial.TrialState.FAIL)
         if set(t.params) == set(dists):
             study.enqueue_trial(t.params)
-    if not study.trials:
+    if not study.trials and seeds:
+        for q in seeds:
+            study.enqueue_trial(q)
+    elif not study.trials:
         # Start from the wing as drawn, brought inside the bounds where it lies just outside one
         # (frontwing#2: a gap 0.01127 against 0.011 lost the study its one valid point).
         start = _current(base, spec.variables)
@@ -357,11 +379,17 @@ def run(base: Wing, spec: Spec, evaluate: Evaluate, storage: Path, name: str, wo
     def finished() -> int:
         return counts()[0]
 
+    def may_start() -> bool:
+        """Before the deadline, or a queued trial (a seed, an interrupted one) still waits."""
+        return deadline is None or time.time() < deadline or bool(
+            study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.WAITING,)))
+
     give_up = max(50, 5 * spec.trials)  # invalid wings in one session before deciding the bounds hold none
 
     def one() -> None:
         with lock:
-            if stop.is_set() or finished() + len(study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.RUNNING,))) >= spec.trials:
+            if stop.is_set() or not may_start() or finished() + len(study.get_trials(
+                    deepcopy=False, states=(optuna.trial.TrialState.RUNNING,))) >= spec.trials:
                 return
             trial = study.ask(dists)
             values = dict(trial.params)
@@ -393,9 +421,14 @@ def run(base: Wing, spec: Spec, evaluate: Evaluate, storage: Path, name: str, wo
                 if res.get("scheme", "jst") != "jst":
                     # Its drag is on another scheme's footing: not comparable with the rest.
                     attrs["reason"] = "ran only on the upwind fallback scheme, whose drag is not comparable"
+                elif res["converged"] and spec.solver == "rans" and massive(res):
+                    attrs.update(reason=f"separated in RANS: {res.get('separation') or 'massive separation'}",
+                                 unsettled=True, separated=True)
                 elif res["converged"]:
                     value, feasible = score(spec, load, res["cd"], wing, res.get("margin"))
                     attrs["feasible"] = feasible
+                    if spec.solver == "rans":  # what RANS says about separation short of massive, kept to show
+                        attrs.update(separated=bool(res.get("separated")), separation=res.get("separation"))
                     if spec.car is not None:
                         attrs.update(spec.car.numbers(load, res["cd"], wing))
                     state = optuna.trial.TrialState.COMPLETE
@@ -446,7 +479,7 @@ def run(base: Wing, spec: Spec, evaluate: Evaluate, storage: Path, name: str, wo
     running: set = set()
     try:
         while True:
-            while len(running) < spec.parallel and finished() + len(running) < spec.trials:
+            while len(running) < spec.parallel and finished() + len(running) < spec.trials and may_start():
                 running.add(pool.submit(one))
             if not running:
                 break
@@ -532,7 +565,8 @@ def summary(study: optuna.Study, spec: Spec) -> dict:
                        **{k: a.get(k) for k in ("cl", "cd", "cm", "load", "element_cl", "feasible", "converged",
                                                 "reason", "placement", "gaps", "overlaps", "chords", "airfoils",
                                                 "seconds", "iterations", "cells", "cla", "cda", "cla_cda",
-                                                "car_cla", "car_cda", "rear_share", "ride_height", "x", "margin")}})
+                                                "car_cla", "car_cda", "rear_share", "ride_height", "x", "margin",
+                                                "separated", "separation")}})
     good = [t for t in trials if t["state"] == "complete" and t["feasible"]]
     best = None
     if good:
@@ -627,6 +661,140 @@ def check(base: Wing, spec: Spec, storage: Path, name: str, evaluate: Evaluate, 
         log(f"check of trial {t['number']}: estimate {t['value']:.4g}, RANS {what}")
     _export(study, spec, storage.with_suffix(".json"))
     return summary(study, spec)
+
+
+def massive(res: dict) -> bool:
+    """A RANS answer with an element stalled from its leading edge, or separated
+    from its trailing edge over MASSIVE_SHARE of its chord (rans.regions)."""
+    return any(r.get("kind") == "leading-edge stall"
+               or (r.get("kind") == "trailing-edge separation" and 1.0 - float(r.get("start", 1.0)) > MASSIVE_SHARE)
+               for r in res.get("regions") or [])
+
+
+def distinct_best(trials: list[dict], spec: Spec, count: int) -> list[dict]:
+    """The best `count` complete, feasible trials, each differing from every
+    better one by at least DISTINCT of some variable's range."""
+    good = sorted((t for t in trials if t["state"] == "complete" and t["feasible"]), key=lambda t: t["value"],
+                  reverse=spec.direction == "maximize")
+    spans = {v.name: v.high - v.low for v in spec.variables}
+    picked: list[dict] = []
+    for t in good:
+        if all(any(abs(t["params"][k] - p["params"].get(k, t["params"][k])) >= DISTINCT * spans.get(k, 0.0)
+                   for k in t["params"] if spans.get(k)) for p in picked):
+            picked.append(t)
+        if len(picked) == count:
+            break
+    return picked
+
+
+def refine(base: Wing, spec: Spec, storage: Path, name: str, evaluate: Evaluate, workroot: Path, minutes: float,
+           seeds: int = 3, shrink: float = 0.25, progress: Callable[[float, str], None] = lambda p, m: None,
+           log: Callable[..., None] = lambda *a, **k: None) -> dict:
+    """RANS decides: a RANS study (`name`-rans-<window>, same storage) around the
+    estimate study `name`'s best. Each number variable's range shrinks to
+    `shrink` of its span, centred on the estimate's best (moved, not cut,
+    where it meets a bound); sections keep every choice. The estimate's
+    `seeds` best distinct designs run first, then the sampler until
+    `minutes` have passed. A RANS trial counts only converged and without
+    massive separation. Returns the RANS study's summary with the winner
+    (its best trial, or None), the estimate's best and the seeds."""
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    rdb = optuna.storages.RDBStorage(f"sqlite:///{storage}", engine_kwargs={"connect_args": {"timeout": 60}})
+    est = summary(optuna.load_study(study_name=name, storage=rdb), spec)
+    top = distinct_best(est["trials"], spec, seeds)
+    if not top:
+        return {"trials": [], "best": None, "winner": None, "estimate_best": None, "seeds": [],
+                "spec": _spec_dict(spec)}
+    # The estimate's best sits on its separation line, where RANS most often stalls
+    # (docs/validation/optimiser): RANS starts from the best designs MARGIN degrees
+    # clear of it, centred there, and runs the estimate's own best after them.
+    # A ladder of seeds: the best design MARGIN, 2 MARGIN and 3 MARGIN degrees clear (where the estimate
+    # has margins), so RANS has a conservative design to stand on when the estimate's region is wrong
+    # (a two-element design in the box: its best three, 3 deg clear, did not settle in RANS).
+    ladder = [MARGIN * (k + 1) for k in range(seeds)]
+    if all(t.get("margin") is None for t in est["trials"]):
+        picked = distinct_best(est["trials"], spec, seeds)
+    else:
+        picked = []
+        for need in ladder:
+            clear = [t for t in est["trials"] if t.get("margin") is not None and t["margin"] >= need
+                     and all(t["number"] != p["number"] for p in picked)]
+            picked += distinct_best(clear, spec, 1)
+        picked = picked or top[:1]
+    if all(top[0]["number"] != p["number"] for p in picked):
+        picked.append(top[0])
+    deadline = time.time() + 60 * minutes
+
+    def window(centre: dict, held: list[dict]) -> list[Variable]:
+        variables = []
+        for v in spec.variables:
+            if v.kind == "airfoil":
+                variables.append(v)
+                continue
+            # At least `shrink` of the range, centred on `centre`, and wide enough to hold every seed.
+            width = min(shrink * (v.high - v.low), v.high - v.low)
+            lo = min([centre[v.name] - width / 2] + [p[v.name] for p in held])
+            hi = max([centre[v.name] + width / 2] + [p[v.name] for p in held])
+            lo, hi = max(v.low, lo), min(v.high, hi)
+            if hi - lo < width:  # met a bound: move, do not cut
+                lo, hi = (v.low, v.low + width) if lo <= v.low else (v.high - width, v.high)
+            variables.append(Variable(v.element, v.kind, lo, hi, v.choices))
+        return variables
+
+    def session(variables: list[Variable], starts: list[dict]) -> dict:
+        rspec = replace(spec, variables=variables, solver="rans", parallel=1)
+        # Named by its window: the same window resumes (more RANS time), a new one starts fresh.
+        key = hashlib.sha1(json.dumps(_spec_dict(rspec)["variables"], sort_keys=True).encode()).hexdigest()[:8]
+        try:  # trials a resumed window already ran: the cap is those plus this session's allowance
+            done = sum(t.state.is_finished() for t in optuna.load_study(study_name=f"{name}-rans-{key}",
+                                                                          storage=rdb).trials)
+        except KeyError:
+            done = 0
+        # The deadline ends the session; this cap only bounds it (a RANS run takes well over 30 s).
+        rspec.trials = done + len(starts) + max(1, int(2 * max(0.0, deadline - time.time()) / 60))
+        return run(base, rspec, evaluate, storage, f"{name}-rans-{key}", workroot, progress, log,
+                   seeds=[{k: (p[k] if v.kind == "airfoil" else float(np.clip(p[k], v.low, v.high)))
+                           for v in variables for k in [v.name]} for p in starts], deadline=deadline)
+
+    def pressed(t: dict, variables: list[Variable]) -> dict:
+        """The winner moved one half window past each inner window edge it sits on (empty: inside)."""
+        moved = {}
+        for v, full in zip(variables, spec.variables):
+            if v.kind == "airfoil":
+                continue
+            x, edge = t["params"][v.name], EDGE * (v.high - v.low)
+            if x - v.low < edge and v.low > full.low:
+                moved[v.name] = max(full.low, x - (v.high - v.low) / 2)
+            elif v.high - x < edge and v.high < full.high:
+                moved[v.name] = min(full.high, x + (v.high - v.low) / 2)
+        return moved
+
+    # The first window is centred on the first seed; when RANS's best sits on an inner edge of its window
+    # (RANS's optimum lies past where the estimate put it: problem G, docs/validation/optimiser), the
+    # window recentres on that best with a probe past the edge, while time remains.
+    variables = window(picked[0]["params"], [p["params"] for p in picked])
+    out = session(variables, [p["params"] for p in picked])
+    windows, trials, offset = [_spec_dict(replace(spec, variables=variables))["variables"]], [], 0
+    winner = None
+    for _ in range(MAX_WINDOWS):
+        here = [{**t, "number": t["number"] + offset} for t in out["trials"]]
+        best_here = next((t for t in here if out["best"] is not None and t["number"] == out["best"] + offset), None)
+        trials += here
+        offset += len(out["trials"])
+        better = (lambda a, b: a > b) if spec.direction == "maximize" else (lambda a, b: a < b)
+        if best_here is not None and (winner is None or better(best_here["value"], winner["value"])):
+            winner = best_here
+        move = pressed(best_here, variables) if best_here is not None and best_here is winner else {}
+        if not move or time.time() >= deadline:
+            break
+        log(f"RANS's best sits on its window's edge ({', '.join(f'{k} {winner['params'][k]:.4g}' for k in move)}): "
+            "the window follows it")
+        centre = dict(winner["params"])
+        variables = window(centre, [centre, {**centre, **move}])
+        windows.append(_spec_dict(replace(spec, variables=variables))["variables"])
+        out = session(variables, [{**centre, **move}])
+    return {**out, "trials": trials, "best": None if winner is None else winner["number"], "winner": winner,
+            "estimate_best": top[0], "seeds": picked, "windows": windows}
 
 
 def record_anchor(storage: Path, name: str, spec: Spec, anchor: dict) -> None:

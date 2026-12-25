@@ -23,12 +23,6 @@ MESH_LEVELS = {  # surface and wake spacing scale, wall layer growth
 }
 
 
-# The quick level answers to three figures: lift and drag still for 0.1%
-# over 100 iterations and the residual down 3 orders, rather than 0.01% over
-# 200 and 4 orders.
-CONVERGENCE = {"quick": {"tolerance": 1e-3, "window": 100, "residual_drop": 3.0}}
-
-
 def bend_section(placed: list[np.ndarray], x: list[float], turns: list[float]) -> list[np.ndarray]:
     """The section bent by a turn that varies along it (degrees at x in m, alpha's sense, as in_ground_effect
     turns the wing; straight between, held past the ends). A level line through the section's mean height is
@@ -150,8 +144,7 @@ def solve(p: dict, workdir: Path, mesh_file: Path, su2_hint: str | None, cores: 
                     ref_point=(float(ref_point[0]), float(ref_point[1])), walls=[f"wall_{i}" for i in range(len(raw))],
                     model=model, turbulence_intensity=float(p.get("turbulence_intensity", 0.01)),
                     iterations=int(p.get("iterations", 4000)), restart=str(restart) if restart else None,
-                    residual_start=p.get("residual_start"),
-                    **CONVERGENCE.get(level, {}))
+                    residual_start=p.get("residual_start"))
     result = su2.run(case, mesh_file, workdir, su2.find_su2(su2_hint), cores=cores,
                      progress=lambda pct, msg: progress(10 + 0.88 * pct, msg), env=env)
     result.pop("history_columns", None)

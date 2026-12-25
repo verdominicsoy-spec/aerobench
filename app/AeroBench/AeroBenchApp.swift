@@ -6,31 +6,26 @@ import SwiftUI
 struct AeroBenchApp: App {
     @State private var app = AppState()
 
-    init() { Fonts.register() }
-
     var body: some Scene {
         Window("AeroBench", id: "main") {
             ContentView()
                 .environment(app)
                 .frame(minWidth: 900, minHeight: 680)  // room for the header and dock round Wing Lab's panes
-                .preferredColorScheme(.dark)  // sage37 ships dark
-                .tint(S37.C.sage)
+                .snellWindow()  // one sheet of Snell's glass, dark only
         }
         .commands { AeroBenchCommands(app: app) }
 
         Window("Solver Accuracy", id: "accuracy") {
             AccuracyHelpView()
                 .environment(app)  // the UIUC section loads results and runs its job
-                .preferredColorScheme(.dark)
-                .tint(S37.C.sage)
+                .snellWindow()
         }
         .defaultSize(width: 640, height: 720)
 
         Settings {
             SettingsView()
                 .environment(app)
-                .preferredColorScheme(.dark)
-                .tint(S37.C.sage)
+                .snellWindow()
         }
     }
 }

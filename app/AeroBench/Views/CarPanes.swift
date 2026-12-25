@@ -12,14 +12,14 @@ struct BaseCarPane: View {
 
     var body: some View {
         @Bindable var car = app.car
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
             if !embedded { Text("Base car").font(.system(size: 20, weight: .semibold)) }
             HStack {
                 Button(car.setup == nil ? "Choose STEP…" : "Change STEP…") { app.chooseCarSTEP() }
-                if let s = car.setup { Text(URL(fileURLWithPath: s.step).lastPathComponent).lineLimit(1).foregroundStyle(S37.C.inkSecondary) }
+                if let s = car.setup { Text(URL(fileURLWithPath: s.step).lastPathComponent).lineLimit(1).foregroundStyle(Snell.C.inkSecondary) }
                 if let j = car.setupJob, !j.status.isFinished { ProgressView().controlSize(.small) }
             }
-            if let status = car.status { Text(status).font(.caption).foregroundStyle(S37.C.clayInk) }
+            if let status = car.status { Text(status).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk) }
             if let s = car.setup {
                 ForEach(Array(s.wheels.enumerated()), id: \.element.name) { i, w in
                     HStack {
@@ -30,8 +30,8 @@ struct BaseCarPane: View {
                 }
                 NumberField(label: "Ground", unit: "mm", digits: 0, value: setupBinding(\.groundZ))
                 HStack {
-                    Toggle("Mark head restraint", isOn: $car.markingHeadRestraint).toggleStyle(.button)
-                    if let h = s.headRestraint { Text(String(format: "x %.0f, z %.0f mm", h[0], h[1])).font(.caption) }
+                    Toggle("Mark head restraint", isOn: $car.markingHeadRestraint).toggleStyle(SnellToggleButtonStyle())
+                    if let h = s.headRestraint { Text(String(format: "x %.0f, z %.0f mm", h[0], h[1])).font(.system(size: 12, weight: .medium)) }
                 }
                 NumberField(label: "Car speed", unit: "m/s", digits: 1, value: Binding(get: { app.car.setup?.speed ?? 15 }, set: { v in
                     app.car.setup?.speed = v
@@ -94,7 +94,7 @@ struct SideViewPane: View {
     @State private var clampNote: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
             Text("Side view").font(.system(size: 20, weight: .semibold))
             GeometryReader { geo in
                 let f = frame(geo.size)
@@ -108,12 +108,12 @@ struct SideViewPane: View {
             if let combo = app.shownCombo {
                 placementFields(combo, .front)
                 placementFields(combo, .rear)
-                if let clampNote { Text(clampNote).font(.caption).foregroundStyle(S37.C.ochre) }
+                if let clampNote { Text(clampNote).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.ochre) }
             } else {
-                Text("Select or add a combination to place wings on the car.").font(.caption).foregroundStyle(S37.C.inkSecondary)
+                Text("Select or add a combination to place wings on the car.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
             }
         }
-        .s37Pane()
+        .snellPane()
     }
 
     private func frame(_ size: CGSize) -> CarFrame {
@@ -138,23 +138,23 @@ struct SideViewPane: View {
         var ground = Path()
         ground.move(to: f.point(f.maxX, s.groundZ))
         ground.addLine(to: f.point(f.minX, s.groundZ))
-        ctx.stroke(ground, with: .color(S37.C.inkTertiary), lineWidth: 1)
+        ctx.stroke(ground, with: .color(Snell.C.inkTertiary), lineWidth: 1)
         for lp in car.centreline?.loops ?? [] {
-            ctx.fill(outlinePath(lp.points, f), with: .color(S37.C.inkTertiary.opacity(0.25)))
-            ctx.stroke(outlinePath(lp.points, f), with: .color(S37.C.inkSecondary), lineWidth: 0.8)
+            ctx.fill(outlinePath(lp.points, f), with: .color(Snell.C.inkTertiary.opacity(0.25)))
+            ctx.stroke(outlinePath(lp.points, f), with: .color(Snell.C.inkSecondary), lineWidth: 0.8)
         }
         for w in s.wheels where w.name.hasSuffix("L") {
             let c = f.point(w.centre[0], w.centre[2]), r = w.radius * f.scale
-            ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(S37.C.ink), lineWidth: 1.2)
+            ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Snell.C.ink), lineWidth: 1.2)
         }
         if let h = s.headRestraint {
             let p = f.point(h[0], h[1])
-            ctx.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(S37.C.ochre))
+            ctx.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(Snell.C.ochre))
         }
         for pos in [WingPosition.front, .rear] {
             let b = CarRules.box(pos, setup: s)
             let r = CGRect(origin: f.point(b.maxX, b.maxZ), size: .zero).union(CGRect(origin: f.point(b.minX, b.minZ), size: .zero))
-            ctx.stroke(Path(r), with: .color(S37.C.chart6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            ctx.stroke(Path(r), with: .color(Snell.C.chart6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
         }
         // The rear zone's T8.2.2 width bands: where each one starts, and how wide a wing may be in it
         let rear = CarRules.box(.rear, setup: s)
@@ -163,9 +163,9 @@ struct SideViewPane: View {
             var line = Path()
             line.move(to: a)
             line.addLine(to: b)
-            ctx.stroke(line, with: .color(S37.C.chart6.opacity(0.6)), style: StrokeStyle(lineWidth: 0.8, dash: [2, 3]))
+            ctx.stroke(line, with: .color(Snell.C.chart6.opacity(0.6)), style: StrokeStyle(lineWidth: 0.8, dash: [2, 3]))
             let mid = f.point((rear.minX + rear.maxX) / 2, (band.minZ + band.maxZ) / 2)
-            ctx.draw(Text("≤ \(Int(band.maxSpan.rounded())) mm wide").font(.system(size: 10, weight: .medium)).foregroundStyle(S37.C.chart6), at: mid)
+            ctx.draw(Text("≤ \(Int(band.maxSpan.rounded())) mm wide").font(.system(size: 10, weight: .medium)).foregroundStyle(Snell.C.chart6), at: mid)
         }
         guard let combo = app.shownCombo else { return }
         for (pos, p) in [(WingPosition.front, combo.front), (.rear, combo.rear)] {
@@ -173,8 +173,8 @@ struct SideViewPane: View {
             let editing = app.carDraft?.position == pos  // the wing Wing Lab is editing
             for el in p.placedElements(card: c, setup: s) {
                 let path = outlinePath(el.map { [$0.x, $0.y] }, f)
-                ctx.fill(path, with: .color(editing ? S37.C.sage.opacity(0.8) : S37.C.sage.opacity(0.35)))
-                ctx.stroke(path, with: .color(S37.C.sageInk), lineWidth: editing ? 1.5 : 1)
+                ctx.fill(path, with: .color(editing ? Snell.C.sage.opacity(0.8) : Snell.C.sage.opacity(0.35)))
+                ctx.stroke(path, with: .color(Snell.C.sageInk), lineWidth: editing ? 1.5 : 1)
             }
         }
     }
@@ -286,11 +286,11 @@ struct SectionPane: View {
 
     var body: some View {
         @Bindable var car = app.car
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
             HStack {
                 if !embedded { Text("Section").font(.system(size: 20, weight: .semibold)) }
                 Spacer()
-                Text(String(format: "y %.0f mm", car.sectionY)).monospacedDigit().foregroundStyle(S37.C.inkSecondary)
+                Text(String(format: "y %.0f mm", car.sectionY)).monospacedDigit().foregroundStyle(Snell.C.inkSecondary)
             }
             Slider(value: $car.sectionY, in: 0...car.halfWidth) { editing in if !editing { app.refreshSections() } }
             GeometryReader { geo in
@@ -302,17 +302,17 @@ struct SectionPane: View {
                                      minZ: pts.map { $0[1] }.min()!, maxZ: pts.map { $0[1] }.max()!, size: size)
                     for lp in sec.loops {
                         let path = outlinePath(lp.points, f)
-                        ctx.stroke(path, with: .color(lp.kind == "wheel" ? S37.C.sageInk : S37.C.ink), lineWidth: 1)
+                        ctx.stroke(path, with: .color(lp.kind == "wheel" ? Snell.C.sageInk : Snell.C.ink), lineWidth: 1)
                     }
                     for p in sec.open where p.count == 2 {
                         let q = f.point(p[0], p[1])
-                        ctx.fill(Path(ellipseIn: CGRect(x: q.x - 3, y: q.y - 3, width: 6, height: 6)), with: .color(S37.C.clay))
+                        ctx.fill(Path(ellipseIn: CGRect(x: q.x - 3, y: q.y - 3, width: 6, height: 6)), with: .color(Snell.C.clay))
                     }
                 }
             }
             .frame(height: 220)
             if car.section?.loops.isEmpty ?? false {
-                Text("The plane misses the car here.").font(.caption).foregroundStyle(S37.C.inkSecondary)
+                Text("The plane misses the car here.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
             }
         }
         .carPane(embedded)
@@ -329,10 +329,10 @@ struct CardsPane: View {
 
     var body: some View {
         let car = app.car
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
             if !embedded { Text("Wing cards").font(.system(size: 20, weight: .semibold)) }
             if car.cards.isEmpty {
-                Text("Save a wing as a card in the inspector's Lap Sim section.").font(.caption).foregroundStyle(S37.C.inkSecondary)
+                Text("Save a wing as a card in the inspector's Lap Sim section.").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
             }
             ForEach(car.cards) { c in
                 CardRow(card: c, put: { assign(c) }, open: open.map { f in { f(c) } })
@@ -365,20 +365,20 @@ struct CardRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 TextField("Name", text: nameBinding).textFieldStyle(.plain).font(.system(size: 16, weight: .semibold))
-                Text(card.position == .front ? "Front" : "Rear").font(.caption).foregroundStyle(S37.C.inkSecondary)
+                Text(card.position == .front ? "Front" : "Rear").font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                 Spacer()
                 if let open { Button("Open", action: open).help("Edit this card's wing") }
                 Button("Put on Car", action: put).disabled(car.selectedCombo == nil || car.setup == nil)
             }
             // ClA and CdA as stored: a 2D pair made back from an on-car run can read a negative Cd over a ground.
             Text(String(format: "ClA %.3f m²   CdA %.3f m²   ", card.cla, card.cda) + card.solver)
-                .font(.caption).monospacedDigit()
+                .font(.system(size: 12, weight: .medium)).monospacedDigit()
             if let note = speedNote {
-                Text(note).font(.caption).foregroundStyle(S37.C.ochre)
+                Text(note).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.ochre)
             }
         }
-        .padding(S37.Space.s3)
-        .background(RoundedRectangle(cornerRadius: S37.Radius.lgIn, style: .continuous).fill(S37.C.inset))
+        .padding(Snell.Space.s3)
+        .background(RoundedRectangle(cornerRadius: Snell.Radius.lgIn, style: .continuous).fill(Snell.C.inset))
     }
 
     private var speedNote: String? {
@@ -403,7 +403,7 @@ struct CombinationsPane: View {
 
     var body: some View {
         @Bindable var car = app.car
-        VStack(alignment: .leading, spacing: S37.Space.s3) {
+        VStack(alignment: .leading, spacing: Snell.Space.s3) {
             HStack {
                 if !embedded { Text("Combinations").font(.system(size: 20, weight: .semibold)) }
                 Spacer()
@@ -431,7 +431,7 @@ struct CombinationsPane: View {
                 Text(combo.name).font(.system(size: 16, weight: .semibold))
                 Text([combo.front.flatMap { car.card($0.card)?.name }, combo.rear.flatMap { car.card($0.card)?.name }]
                     .compactMap { $0 }.joined(separator: " + ").ifEmpty("no wings"))
-                    .font(.caption).foregroundStyle(S37.C.inkSecondary)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.inkSecondary)
                 Spacer()
             }
             HStack {
@@ -443,13 +443,13 @@ struct CombinationsPane: View {
                     car.combos.removeAll { $0.id == combo.id }
                     app.saveCar()
                 }
-                .buttonStyle(.link)
+                .buttonStyle(SnellButtonStyle(kind: .plain))
             }
-            .font(.caption)
+            .font(.system(size: 12, weight: .medium))
         }
-        .padding(S37.Space.s3)
-        .background(RoundedRectangle(cornerRadius: S37.Radius.lgIn, style: .continuous)
-            .fill(selected ? S37.C.sageWash : S37.C.inset))
+        .padding(Snell.Space.s3)
+        .background(RoundedRectangle(cornerRadius: Snell.Radius.lgIn, style: .continuous)
+            .fill(selected ? Snell.C.sageWash : Snell.C.inset))
         .contentShape(Rectangle())
         .onTapGesture { car.selected = combo.id }
     }
@@ -457,7 +457,7 @@ struct CombinationsPane: View {
 
 private extension View {
     @ViewBuilder func carPane(_ embedded: Bool) -> some View {
-        if embedded { self } else { s37Pane() }
+        if embedded { self } else { snellPane() }
     }
 }
 

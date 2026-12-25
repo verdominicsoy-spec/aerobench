@@ -38,50 +38,50 @@ struct PartEditView: View {
     var body: some View {
         @Bindable var edit = app.partEdit
         ScrollView {
-          VStack(alignment: .leading, spacing: S37.Space.s4) {
+          VStack(alignment: .leading, spacing: Snell.Space.s4) {
             HStack {
                 Text("Editing part").font(.system(size: 16, weight: .semibold))
                 Spacer()
-                Button("Stop editing") { app.exitPartEdit() }.buttonStyle(S37ButtonStyle(kind: .plain))
+                Button("Stop editing") { app.exitPartEdit() }.buttonStyle(SnellButtonStyle(kind: .plain))
             }
             if let reply = edit.reply, reply.parts.count > 1 {
-                Picker("Part", selection: Binding(get: { edit.file.part ?? "" }, set: { edit.choosePart($0) })) {
-                    if edit.file.part == nil { Text("Pick a part").tag("") }
-                    ForEach(reply.parts, id: \.self) { Text($0).tag($0) }
+                SnellRow("Part") {
+                    SnellMenu(label: "Part", selection: Binding(get: { edit.file.part ?? "" }, set: { edit.choosePart($0) }),
+                              options: (edit.file.part == nil ? [("", "Pick a part")] : []) + reply.parts.map { ($0, $0) })
                 }
             }
             if let reply = edit.reply, !reply.partValid {
                 HStack {
-                    Label("This part is not a valid solid", systemImage: "exclamationmark.triangle").foregroundStyle(S37.C.clayInk)
-                    Button("Repair first") { app.repairBeforeEditing() }.buttonStyle(S37ButtonStyle())
+                    Label("This part is not a valid solid", systemImage: "exclamationmark.triangle").foregroundStyle(Snell.C.clayInk)
+                    Button("Repair first") { app.repairBeforeEditing() }.buttonStyle(SnellButtonStyle())
                 }
             }
-            S37Section("Tools") {
+            SnellSection("Tools") {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 4)], alignment: .leading, spacing: 4) {
                     ForEach(Self.tools, id: \.0) { kind, icon in
                         Button { edit.tool = edit.tool == kind ? nil : kind } label: {
                             Label(kind.title, systemImage: icon).frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(SnellButtonStyle(kind: .plain))
                         .padding(.horizontal, 6).padding(.vertical, 4)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(edit.tool == kind ? S37.C.sageWash : S37.C.inset))
-                        .foregroundStyle(edit.tool == kind ? S37.C.sageInk : S37.C.inkSecondary)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(edit.tool == kind ? Snell.C.sageWash : Snell.C.inset))
+                        .foregroundStyle(edit.tool == kind ? Snell.C.sageInk : Snell.C.inkSecondary)
                         .help(Self.explain(kind))
                     }
                 }
                 .font(.system(size: 12))
-                .padding(.vertical, S37.Space.s1)
+                .padding(.vertical, Snell.Space.s1)
                 if edit.tool == nil {
                     Text("Pick a tool. It tells you what to click; what it can pick lights up under the pointer.")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
                 if edit.tool != nil { ToolPanel() }
             }
-            S37Section("Features") {
+            SnellSection("Features") {
                 if edit.file.features.isEmpty {
-                    Text("No edits yet").foregroundStyle(S37.C.inkSecondary)
+                    Text("No edits yet").foregroundStyle(Snell.C.inkSecondary)
                 } else {
-                    Text("Click a feature to edit it; press Delete to remove it.").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Text("Click a feature to edit it; press Delete to remove it.").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
                 List(selection: Binding(get: { edit.selectedFeature }, set: { if let id = $0 { edit.edit(id) } })) {
                     ForEach(edit.file.features) { f in
@@ -97,20 +97,20 @@ struct PartEditView: View {
                 .frame(minHeight: 120, maxHeight: 280)
                 .onDeleteCommand { if let id = edit.selectedFeature { edit.remove(id, undo: undo) } }
             }
-            if let status = edit.status { Text(status).font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.clayInk) }
+            if let status = edit.status { Text(status).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.clayInk) }
             HStack {
                 if edit.busy || edit.saving {
                     ProgressView().controlSize(.small)
-                    Text(edit.saving ? "Saving…" : "Rebuilding…").font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+                    Text(edit.saving ? "Saving…" : "Rebuilding…").font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                 }
                 Spacer()
                 Button("Save part…") { app.savePartEdit() }
-                    .buttonStyle(S37ButtonStyle(kind: .prominent))
+                    .buttonStyle(SnellButtonStyle(kind: .prominent))
                     .disabled(edit.reply == nil || edit.busy || edit.saving
                               || !(edit.reply?.features.allSatisfy { $0.status == "ok" } ?? false))
             }
           }
-          .padding(S37.Space.s3)
+          .padding(Snell.Space.s3)
         }
     }
 }
@@ -127,8 +127,8 @@ private struct FeatureRow: View {
                 Text(s.status == "lost" ? "Reference lost" : s.status.capitalized)
                     .font(.system(size: 12, weight: .semibold))
                     .padding(.horizontal, 8).padding(.vertical, 2)
-                    .background(Capsule().fill(s.status == "skipped" ? S37.C.inset : S37.C.clayWash))
-                    .foregroundStyle(s.status == "skipped" ? S37.C.inkSecondary : S37.C.clayInk)
+                    .background(Capsule().fill(s.status == "skipped" ? Snell.C.inset : Snell.C.clayWash))
+                    .foregroundStyle(s.status == "skipped" ? Snell.C.inkSecondary : Snell.C.clayInk)
                     .help(s.message ?? "")
             }
         }
@@ -143,27 +143,27 @@ private struct ToolPanel: View {
     var body: some View {
         let edit = app.partEdit
         if let draft = edit.draft {
-            Text(need(draft)).font(.system(size: 12)).foregroundStyle(S37.C.inkSecondary)
+            Text(need(draft)).font(.system(size: 12)).foregroundStyle(Snell.C.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if !draft.refs.isEmpty {
                 HStack {
-                    Text(picked(draft)).font(.system(size: 12, weight: .medium)).foregroundStyle(S37.C.sageInk)
+                    Text(picked(draft)).font(.system(size: 12, weight: .medium)).foregroundStyle(Snell.C.sageInk)
                     Spacer()
-                    Button("Clear picks") { edit.clearPicks() }.buttonStyle(S37ButtonStyle(kind: .plain)).controlSize(.small)
+                    Button("Clear picks") { edit.clearPicks() }.buttonStyle(SnellButtonStyle(kind: .plain)).controlSize(.small)
                 }
             }
             if let hint = edit.hint {
-                Label(hint, systemImage: "hand.point.up.left").font(.system(size: 12)).foregroundStyle(S37.C.clayInk)
+                Label(hint, systemImage: "hand.point.up.left").font(.system(size: 12)).foregroundStyle(Snell.C.clayInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
             switch draft.kind {
             case .plane, .extrude, .mirror, .cut:
                 HStack {
                     ForEach(["XY", "YZ", "ZX"], id: \.self) { name in
-                        Button(name) { edit.usePlane(EditRef(src: "std", kind: "plane", name: name)) }.buttonStyle(S37ButtonStyle()).controlSize(.small)
+                        Button(name) { edit.usePlane(EditRef(src: "std", kind: "plane", name: name)) }.buttonStyle(SnellButtonStyle()).controlSize(.small)
                     }
                     ForEach(edit.reply?.planes ?? [], id: \.id) { p in
-                        if draft.kind != .plane { Button(p.id) { edit.usePlane(EditRef(src: p.id, kind: "plane")) }.buttonStyle(S37ButtonStyle()).controlSize(.small) }
+                        if draft.kind != .plane { Button(p.id) { edit.usePlane(EditRef(src: p.id, kind: "plane")) }.buttonStyle(SnellButtonStyle()).controlSize(.small) }
                     }
                 }
                 if draft.kind == .mirror || draft.kind == .cut {
@@ -190,13 +190,13 @@ private struct ToolPanel: View {
             default: EmptyView()
             }
             HStack {
-                Button("Cancel") { edit.cancel() }.buttonStyle(S37ButtonStyle(kind: .plain)).keyboardShortcut(.escape, modifiers: [])
+                Button("Cancel") { edit.cancel() }.buttonStyle(SnellButtonStyle(kind: .plain)).keyboardShortcut(.escape, modifiers: [])
                 Spacer()
                 if !edit.ready(draft) {
-                    Text("Needs more picks").font(.system(size: 11)).foregroundStyle(S37.C.inkTertiary)
+                    Text("Needs more picks").font(.system(size: 11)).foregroundStyle(Snell.C.inkTertiary)
                 }
                 Button("Apply") { edit.apply(undo: undo) }
-                    .buttonStyle(S37ButtonStyle())
+                    .buttonStyle(SnellButtonStyle())
                     .keyboardShortcut(.return)
                     .disabled(!edit.ready(draft))
             }
